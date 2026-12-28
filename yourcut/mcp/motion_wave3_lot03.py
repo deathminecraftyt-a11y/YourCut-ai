@@ -82,7 +82,8 @@ _PALETTE = [(124, 58, 237), (56, 189, 248), (52, 211, 153),
             (45, 212, 191), (251, 146, 60)]
 _KEYS = {"action", "chart", "title", "text", "subtitle", "series",
          "frames", "fps", "template_id", "accent", "asset_id",
-         "app", "query", "category", "preset_id", "budget"}
+         "app", "query", "category", "preset_id", "budget",
+         "import_mode", "watch_mode"}
 _COLOR = re.compile(r"^#[0-9A-Fa-f]{6}$")
 
 
@@ -197,7 +198,19 @@ def validate_motion_action(action: Mapping[str, Any]) -> dict:
                 r"[A-Za-z0-9][A-Za-z0-9_.\-]{0,127}", asset_id):
             raise _invalid("motion_action.asset_id requis")
         clean["asset_id"] = asset_id
+        if name == "import_after_effects":
+            mode = action.get("import_mode", "composition")
+            if mode not in ("composition", "timeline"):
+                raise _invalid("motion_action.import_mode : "
+                               "composition/timeline")
+            clean["import_mode"] = mode
         if name == "dynamic_link":
+            wmode = action.get("watch_mode")
+            if wmode is not None and wmode not in (
+                    "register", "poll", "status"):
+                raise _invalid("motion_action.watch_mode : "
+                               "register/poll/status")
+            clean["watch_mode"] = wmode
             if action.get("app") not in _APPS:
                 raise _invalid("motion_action.app : liste fermée "
                                + "/".join(sorted(_APPS)))
@@ -668,11 +681,34 @@ def run_motion_action(clean: Mapping[str, Any], work: Path,
     if name == "import_after_effects":
         if asset_path is None:
             raise _invalid("import_after_effects : asset introuvable")
+        if clean.get("import_mode") == "timeline":
+            # Wave6 381 : format ouvert -> timeline + frames.
+            from yourcut.mcp.voix_ae_wave6 import (
+                VoixAeError, ae_timeline_import)
+            try:
+                path, fmt, m = ae_timeline_import(
+                    asset_path, work, frames=clean["frames"],
+                    width=width, height=height)
+            except VoixAeError as exc:
+                raise MotionError(exc.code,
+                                  exc.message_fr) from None
+            return path, fmt, {**base, **m}
         path, fmt, m = _import_after_effects(asset_path, work)
         return path, fmt, {**base, **m}
     if name == "dynamic_link":
         if asset_path is None:
             raise _invalid("dynamic_link : asset introuvable")
+        if clean.get("watch_mode"):
+            # Wave6 382 : watch polling confiné + aperçu versionné.
+            from yourcut.mcp.voix_ae_wave6 import (
+                VoixAeError, dynamic_watch)
+            try:
+                path, fmt, m = dynamic_watch(
+                    clean, bundle, asset_path, work)
+            except VoixAeError as exc:
+                raise MotionError(exc.code,
+                                  exc.message_fr) from None
+            return path, fmt, {**base, **m}
         path, fmt, m = _dynamic_link(clean, bundle, asset_path,
                                      work)
         return path, fmt, {**base, **m}

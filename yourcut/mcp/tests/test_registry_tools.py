@@ -279,7 +279,8 @@ class RegistryToolsTest(unittest.TestCase):
 
     def test_preset_list(self):
         result = self.tools.call("yourcut.preset_list", {})
-        self.assertEqual(result["total"], 8)  # + preset 8K z11
+        # 13 presets catalogue (8K z11 + 5 plateforme wave6).
+        self.assertEqual(result["total"], 13)
         shorts = next(p for p in result["presets"]
                       if p["id"] == "yourcut-shorts")
         self.assertEqual((shorts["width"], shorts["height"]),
@@ -984,8 +985,9 @@ class RegistryToolsWave4Test(unittest.TestCase):
             "height": 1280, "video_bitrate_mbps": 6.0})
         self.assertEqual(payload["preset"]["source"], "user")
         listed = self.tools.call("yourcut.preset_list", {})
-        # 8 presets catalogue (dont 8K z11) + 1 utilisateur.
-        self.assertEqual(listed["total"], 9)
+        # 13 presets catalogue (8K z11 + 5 plateforme wave6)
+        # + 1 utilisateur.
+        self.assertEqual(listed["total"], 14)
         estimate = self.tools.call("yourcut.render_estimate_size", {
             "preset_id": "user-vertical-720", "duration_ms": 60000})
         self.assertGreater(estimate["estimated_bytes"], 0)
@@ -998,8 +1000,9 @@ class RegistryToolsWave4Test(unittest.TestCase):
             "preset_id": "user-vertical-720"})
         self.assertEqual(deleted["deleted_preset_id"],
                          "user-vertical-720")
+        # Retour aux 13 presets catalogue après suppression utilisateur.
         self.assertEqual(
-            self.tools.call("yourcut.preset_list", {})["total"], 8)
+            self.tools.call("yourcut.preset_list", {})["total"], 13)
         with self.assertRaises(CanonicalToolError):
             self.run_write("preset_delete",
                            {"preset_id": "user-vertical-720"})

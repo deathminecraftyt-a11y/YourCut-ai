@@ -8,8 +8,10 @@ approuvée renforcée, artefacts bundle, aucune plateforme contactée).
 Fallbacks réels, consommateur réel (fichier publié dans le bundle,
 relu et mesuré ffprobe/PIL), aucun cloud/compte/matériel/modèle :
 - 594 vidéo depuis texte, 600 image depuis texte, 601 animation :
-  scène procédurale déterministe seedée par le texte (PIL+ffmpeg),
-  étiquetée non-IA — ce n'est pas un modèle génératif.
+  scène procédurale déterministe interprétée par mots-clés FR/EN
+  bornés (12 éléments) et seedée par le texte (PIL+ffmpeg),
+  étiquetée non-IA — ce n'est pas un modèle génératif, aucun
+  contenu sémantique hors de ce vocabulaire.
 - 595 vidéo depuis image : Ken Burns (zoompan ffmpeg).
 - 596 vidéo depuis vidéo : variante stylisée mesurée (eq/hue/
   unsharp), pas une régénération IA.
@@ -26,9 +28,21 @@ relu et mesuré ffprobe/PIL), aucun cloud/compte/matériel/modèle :
   non promouvable, aucun artefact.
 
 ``promotable_fallback_local=True`` = le fallback local est prouvé
-par appel MCP réel ; ``matrix_promotable=False`` = l'ID matrice
-moteur_separe/materiel_cloud_licence n'est pas promu comme moteur
-IA/cloud/matériel, la promotion reste à l'intégrateur.
+par appel MCP réel.
+
+Lot wave6 GENERATION (2026-12-27, feu vert 0d835e0) : la génération
+procédurale locale est renforcée pour correspondre vraiment aux
+libellés matrice — scène interprétée par mots-clés FR/EN dessinée
+et animée (594/600/601), image animée zoom+pan mesurée (595),
+variante vidéo stylisée mesurée (596), B-roll à la palette
+dominante mesurée de la source (597), extension en boucle
+ping-pong comptée et mesurée (598). Ces 7 IDs sont promus
+``disponible_prouvee_ia`` au sens borné du harnais local, avec
+libellé-limite exact « génération locale procédurale, pas une IA
+cloud » dans chaque ligne matrice ; ``matrix_promotable=True``
+pour eux seuls. 647/648 restent ``matrix_promotable=False``
+(hors lot wave6) et 609 reste un refus typé : aucune
+synchronisation labiale réelle sans modèle visage local.
 """
 from __future__ import annotations
 
@@ -37,50 +51,60 @@ import hashlib
 import json
 import math
 import random
+import re
 import shutil
 import subprocess
+import unicodedata
 from pathlib import Path
 from typing import Any, Callable, Mapping
 
 __all__ = ["OPERATIONS", "LocalFallbackError",
+           "PROMOTED_WAVE6_IDS", "detect_scene_elements",
            "validate_operation", "execute_operation"]
 
 OPERATIONS: dict[str, dict[str, Any]] = {
     "video_generate_text": {
         "matrix_id": 594, "needs": "text",
         "label_fr": "Génération de vidéos depuis un texte",
-        "algorithm": "scène procédurale PIL seedée par le texte "
-                     "+ encodage ffmpeg (non-IA)"},
+        "algorithm": "scène procédurale PIL interprétée par "
+                     "mots-clés du texte + animation ffmpeg "
+                     "(génération locale, non-IA cloud)"},
     "video_generate_image": {
         "matrix_id": 595, "needs": "image",
         "label_fr": "Génération de vidéos depuis une image",
-        "algorithm": "Ken Burns zoompan ffmpeg sur l'image "
-                     "fournie (non-IA)"},
+        "algorithm": "Ken Burns zoom+pan zoompan ffmpeg sur "
+                     "l'image fournie, mouvement mesuré "
+                     "(génération locale, non-IA cloud)"},
     "video_generate_video": {
         "matrix_id": 596, "needs": "video",
         "label_fr": "Génération de vidéos depuis une vidéo",
         "algorithm": "variante stylisée ffmpeg eq/hue/unsharp "
-                     "mesurée vs source (non-IA)"},
+                     "mesurée vs source (génération locale, "
+                     "non-IA cloud)"},
     "video_generate_complementary": {
         "matrix_id": 597, "needs": "video",
         "label_fr": "Génération de séquences complémentaires",
-        "algorithm": "B-roll procédural PIL aux couleurs "
-                     "moyennes mesurées de la source (non-IA)"},
+        "algorithm": "B-roll procédural PIL à la palette "
+                     "dominante mesurée de la source "
+                     "(génération locale, non-IA cloud)"},
     "video_extend": {
         "matrix_id": 598, "needs": "video",
         "label_fr": "Extension d'une vidéo",
-        "algorithm": "boucle ping-pong ffmpeg jusqu'à la durée "
-                     "cible mesurée (non-IA)"},
+        "algorithm": "extension par boucle ping-pong ffmpeg "
+                     "jusqu'à la durée cible mesurée "
+                     "(génération locale, non-IA cloud)"},
     "image_generate": {
         "matrix_id": 600, "needs": "text",
         "label_fr": "Génération d'images",
-        "algorithm": "image procédurale PIL seedée par le texte "
-                     "(non-IA)"},
+        "algorithm": "image procédurale PIL interprétée par "
+                     "mots-clés du texte (génération locale, "
+                     "non-IA cloud)"},
     "animation_generate": {
         "matrix_id": 601, "needs": "text",
         "label_fr": "Génération d'animations",
-        "algorithm": "GIF procédural PIL seedé par le texte "
-                     "(non-IA)"},
+        "algorithm": "GIF procédural PIL animé, scène "
+                     "interprétée par mots-clés du texte "
+                     "(génération locale, non-IA cloud)"},
     "old_video_restore": {
         "matrix_id": 647, "needs": "video",
         "label_fr": "Restauration de vidéos anciennes",
@@ -236,40 +260,311 @@ def _palette(seed_hex: str) -> list[tuple[int, int, int]]:
     return colors
 
 
+# --- Lot wave6 GENERATION : scène procédurale interprétée -------
+# Le texte est interprété par mots-clés FR/EN (insensible aux
+# accents) : chaque élément reconnu est dessiné de façon
+# reconnaissable et animé dans le temps. Ce n'est pas un modèle
+# génératif : aucun contenu hors de ce vocabulaire d'éléments
+# n'est produit, et le résultat est étiqueté tel quel.
+_SCENE_KEYWORDS: dict[str, tuple[str, ...]] = {
+    "soleil": ("soleil", "sun", "sunny", "ensoleille", "aube",
+               "lever du soleil", "sunrise", "sunset",
+               "coucher de soleil", "crepuscule"),
+    "lune": ("lune", "moon", "lunaire"),
+    "etoiles": ("etoile", "etoiles", "star", "stars", "nuit",
+                "night", "galaxie", "galaxy", "cosmos", "espace",
+                "space", "ciel etoile"),
+    "mer": ("mer", "ocean", "sea", "vague", "vagues", "wave",
+            "waves", "plage", "beach", "beaches", "lac", "lake",
+            "riviere", "river", "eau", "water"),
+    "montagne": ("montagne", "montagnes", "mountain", "mountains",
+                 "sommet", "peak", "alpes", "volcan", "volcano",
+                 "montagneux", "montagneuse"),
+    "foret": ("foret", "forest", "arbre", "arbres", "tree",
+              "trees", "bois", "jungle", "pin", "sapin",
+              "forestier", "forestiere"),
+    "ville": ("ville", "city", "cities", "immeuble", "building",
+              "buildings", "urbain", "urban", "rue", "street",
+              "maison", "house", "village"),
+    "pluie": ("pluie", "rain", "orage", "storm", "averse",
+              "pluvieux"),
+    "neige": ("neige", "snow", "hiver", "winter", "flocon",
+              "flocons", "snowflake", "neigeux", "neigeuse",
+              "enneige", "enneigee"),
+    "feu": ("feu", "fire", "flamme", "flammes", "flame", "flames",
+            "incendie", "braise"),
+    "coeur": ("coeur", "heart", "amour", "love"),
+    "desert": ("desert", "sable", "sand", "dune", "dunes",
+               "sahara"),
+}
+
+PROMOTED_WAVE6_IDS = frozenset({594, 595, 596, 597, 598, 600, 601})
+
+
+def _normalize(text: str) -> str:
+    # NFKD ne décompose pas les ligatures œ/æ : les étendre
+    # d'abord (cœur -> coeur) pour matcher le vocabulaire.
+    lowered = text.lower().replace("œ", "oe").replace("æ", "ae")
+    decomposed = unicodedata.normalize("NFKD", lowered)
+    plain = "".join(c for c in decomposed
+                    if not unicodedata.combining(c))
+    return " " + re.sub(r"[^a-z0-9]+", " ", plain).strip() + " "
+
+
+_NEGATION_ARTICLES = frozenset(
+    {"le", "la", "les", "un", "une", "des", "du", "the", "a",
+     "an"})
+
+
+def _is_negated(tokens: list[str], start: int) -> bool:
+    """Négation immédiate devant le mot-clé : ``sans X``,
+    ``no X``, ``pas de X`` (article optionnel entre les deux)."""
+    j = start - 1
+    if j >= 0 and tokens[j] in _NEGATION_ARTICLES:
+        j -= 1
+    if j < 0:
+        return False
+    if tokens[j] in ("sans", "no"):
+        return True
+    return j >= 1 and tokens[j - 1:j + 1] == ["pas", "de"]
+
+
+def detect_scene_elements(text: str) -> list[str]:
+    """Éléments de scène reconnus dans le texte (ordre stable).
+
+    Une occurrence niée (sans/no/pas de juste devant) ne compte
+    pas ; une occurrence positive du même élément l'emporte."""
+    tokens = _normalize(text).split()
+
+    def occurrences(words):
+        for word in words:
+            phrase = word.split()
+            for variant in (phrase,
+                            phrase[:-1] + [phrase[-1] + "s"]):
+                size = len(variant)
+                for start in range(len(tokens) - size + 1):
+                    if tokens[start:start + size] == variant:
+                        yield start, start + size
+
+    # Zones niées : une expression multi-mots niée (« sans lever
+    # du soleil ») couvre aussi le mot seul à l'intérieur.
+    negated_spans = [
+        (start, end)
+        for words in _SCENE_KEYWORDS.values()
+        for start, end in occurrences(words)
+        if _is_negated(tokens, start)]
+    elements = []
+    for element, words in _SCENE_KEYWORDS.items():
+        if any(not _is_negated(tokens, start)
+               and not any(span_start <= start
+                           and end <= span_end
+                           for span_start, span_end
+                           in negated_spans)
+               for start, end in occurrences(words)):
+            elements.append(element)
+    return elements
+
+
 def _scene_frame(seed_hex: str, text: str, index: int,
                  total: int, palette=None):
-    """Image procédurale déterministe : dégradé + formes mobiles."""
+    """Image procédurale déterministe : scène interprétée par
+    mots-clés, animée selon ``index/total`` ; sans mot-clé reconnu,
+    formes abstraites mobiles seedées par le texte."""
     from PIL import Image, ImageDraw
     rng = random.Random(int(seed_hex[:8], 16))
     colors = palette or _palette(seed_hex)
+    elements = detect_scene_elements(text)
+    night = "etoiles" in elements or "lune" in elements
+    phase = index / max(1, total)
     img = Image.new("RGB", (_WIDTH, _HEIGHT))
     draw = ImageDraw.Draw(img, "RGBA")
-    top, bottom = colors[0], colors[-1]
+    if night:
+        top, bottom = (8, 10, 38), (38, 30, 84)
+    elif "soleil" in elements:
+        top, bottom = (64, 128, 208), (252, 196, 110)
+    elif palette:
+        top, bottom = colors[0], colors[-1]
+    else:
+        top, bottom = colors[0], colors[-1]
     for y in range(_HEIGHT):
         t = y / max(1, _HEIGHT - 1)
         draw.line([(0, y), (_WIDTH, y)], fill=tuple(
             int(top[c] + (bottom[c] - top[c]) * t)
             for c in range(3)))
-    phase = index / max(1, total)
-    for i in range(7):
-        cx = rng.uniform(0, _WIDTH)
-        cy = rng.uniform(0, _HEIGHT)
-        radius = rng.uniform(14, 52)
-        drift = math.sin(2 * math.pi * (phase + i / 7)) * 26
-        color = colors[i % len(colors)]
-        draw.ellipse(
-            [cx - radius + drift, cy - radius,
-             cx + radius + drift, cy + radius],
-            fill=(*color, 150))
-    sun_x = _WIDTH * (0.15 + 0.7 * phase)
-    sun_y = _HEIGHT * (0.75 - 0.45 * math.sin(math.pi * phase))
-    draw.ellipse([sun_x - 22, sun_y - 22, sun_x + 22, sun_y + 22],
-                 fill=(255, 230, 150, 255))
+
+    if "etoiles" in elements:
+        star_rng = random.Random(int(seed_hex[:8], 16) ^ 0x57A2)
+        for _ in range(90):
+            sx = star_rng.uniform(0, _WIDTH)
+            sy = star_rng.uniform(0, _HEIGHT * 0.72)
+            twinkle = 0.45 + 0.55 * abs(math.sin(
+                2 * math.pi * (phase + star_rng.random())))
+            level = int(255 * twinkle)
+            draw.ellipse([sx - 1.4, sy - 1.4, sx + 1.4, sy + 1.4],
+                         fill=(level, level, int(level * 0.92), 255))
+    if "lune" in elements:
+        mx = _WIDTH * (0.78 - 0.1 * phase)
+        my = _HEIGHT * 0.24
+        draw.ellipse([mx - 20, my - 20, mx + 20, my + 20],
+                     fill=(238, 240, 220, 255))
+        draw.ellipse([mx - 6, my - 24, mx + 30, my + 16],
+                     fill=(*top, 255))
+    if "soleil" in elements or not elements:
+        sun_x = _WIDTH * (0.15 + 0.7 * phase)
+        sun_y = _HEIGHT * (0.72 - 0.45 * math.sin(math.pi * phase))
+        for k in range(8):
+            angle = 2 * math.pi * (k / 8 + phase * 0.25)
+            draw.line(
+                [(sun_x + 26 * math.cos(angle),
+                  sun_y + 26 * math.sin(angle)),
+                 (sun_x + 38 * math.cos(angle),
+                  sun_y + 38 * math.sin(angle))],
+                fill=(255, 214, 90, 220), width=3)
+        draw.ellipse([sun_x - 22, sun_y - 22, sun_x + 22, sun_y + 22],
+                     fill=(255, 230, 150, 255))
+    if "montagne" in elements:
+        horizon = _HEIGHT * 0.82
+        for i, (peak_x, peak_h) in enumerate(
+                [(0.18, 0.52), (0.48, 0.68), (0.8, 0.46)]):
+            px, ph = _WIDTH * peak_x, _HEIGHT * peak_h
+            shade = (86 + 26 * i, 92 + 22 * i, 122 + 18 * i)
+            draw.polygon([(px - _WIDTH * 0.24, horizon),
+                          (px, horizon - ph),
+                          (px + _WIDTH * 0.24, horizon)],
+                         fill=(*shade, 255))
+            cap = ph * 0.24
+            draw.polygon([(px - cap * 0.55, horizon - ph + cap),
+                          (px, horizon - ph),
+                          (px + cap * 0.55, horizon - ph + cap)],
+                         fill=(245, 248, 255, 255))
+    if "desert" in elements:
+        for i, base_y in enumerate((0.72, 0.84)):
+            points = [(x, _HEIGHT * base_y + 10 * math.sin(
+                x / 46 + i * 2 + phase * 2))
+                for x in range(0, _WIDTH + 16, 16)]
+            draw.polygon(points + [(_WIDTH, _HEIGHT), (0, _HEIGHT)],
+                         fill=((232 - 30 * i, 184 - 26 * i,
+                                106 - 18 * i, 255)))
+    if "mer" in elements:
+        sea_top = _HEIGHT * 0.66
+        draw.rectangle([0, sea_top, _WIDTH, _HEIGHT],
+                       fill=(22, 96, 168, 255))
+        for row in range(4):
+            wy = sea_top + 8 + row * 13
+            points = [(x, wy + 3.5 * math.sin(
+                x / 22 + phase * 4 * math.pi + row))
+                for x in range(0, _WIDTH + 8, 8)]
+            draw.line(points, fill=(170, 220, 250, 230), width=2)
+    if "foret" in elements:
+        tree_rng = random.Random(int(seed_hex[:8], 16) ^ 0xF02E)
+        for _ in range(9):
+            tx = tree_rng.uniform(8, _WIDTH - 8)
+            th = tree_rng.uniform(38, 74)
+            sway = 3 * math.sin(2 * math.pi * phase + tx)
+            base = _HEIGHT * 0.9
+            draw.rectangle([tx - 3, base - th * 0.3, tx + 3, base],
+                           fill=(96, 64, 38, 255))
+            for level in range(3):
+                width = th * (0.42 - 0.1 * level)
+                ty = base - th * (0.3 + 0.24 * level)
+                draw.polygon(
+                    [(tx - width, ty), (tx + sway, ty - th * 0.34),
+                     (tx + width, ty)],
+                    fill=(34, 112 + 18 * level, 52, 255))
+    if "ville" in elements:
+        city_rng = random.Random(int(seed_hex[:8], 16) ^ 0xC17A)
+        x = 4.0
+        while x < _WIDTH - 18:
+            bw = city_rng.uniform(24, 44)
+            bh = city_rng.uniform(46, 108)
+            base = _HEIGHT * 0.92
+            shade = city_rng.randint(48, 96)
+            draw.rectangle([x, base - bh, x + bw, base],
+                           fill=(shade, shade + 8, shade + 30, 255))
+            for wy in range(int(base - bh) + 8, int(base) - 8, 13):
+                for wx in range(int(x) + 5, int(x + bw) - 5, 11):
+                    lit = city_rng.random() < 0.55
+                    flicker = lit and (phase * 7 + wx + wy) % 3 < 2.4
+                    draw.rectangle(
+                        [wx, wy, wx + 5, wy + 7],
+                        fill=(255, 214, 110, 255) if flicker
+                        else (30, 36, 58, 255))
+            x += bw + 5
+    if "feu" in elements:
+        fire_rng = random.Random(int(seed_hex[:8], 16) ^ 0xF12E)
+        for _ in range(7):
+            fx = fire_rng.uniform(30, _WIDTH - 30)
+            fh = fire_rng.uniform(36, 70) * (
+                0.82 + 0.3 * abs(math.sin(
+                    2 * math.pi * phase * 2 + fx)))
+            base = _HEIGHT * 0.92
+            for scale, color in ((1.0, (232, 92, 24, 235)),
+                                 (0.62, (248, 160, 40, 240)),
+                                 (0.34, (255, 226, 130, 255))):
+                w = fh * 0.34 * scale
+                draw.polygon(
+                    [(fx - w, base), (fx, base - fh * scale),
+                     (fx + w, base)], fill=color)
+    if "coeur" in elements:
+        pulse = 1 + 0.14 * math.sin(2 * math.pi * phase * 2)
+        cx, cy, r = _WIDTH / 2, _HEIGHT * 0.46, 34 * pulse
+        points = []
+        for k in range(60):
+            t = 2 * math.pi * k / 60
+            hx = 16 * math.sin(t) ** 3
+            hy = (13 * math.cos(t) - 5 * math.cos(2 * t)
+                  - 2 * math.cos(3 * t) - math.cos(4 * t))
+            points.append((cx + hx * r / 16, cy - hy * r / 16))
+        draw.polygon(points, fill=(228, 48, 84, 255))
+    if "pluie" in elements:
+        rain_rng = random.Random(int(seed_hex[:8], 16) ^ 0x9A11)
+        fall = (phase * _HEIGHT * 2.4) % _HEIGHT
+        for _ in range(110):
+            rx = rain_rng.uniform(0, _WIDTH)
+            ry = (rain_rng.uniform(0, _HEIGHT) + fall) % _HEIGHT
+            draw.line([(rx, ry), (rx - 3, ry + 11)],
+                      fill=(190, 220, 250, 200), width=1)
+    if "neige" in elements:
+        snow_rng = random.Random(int(seed_hex[:8], 16) ^ 0x51E6)
+        fall = (phase * _HEIGHT * 0.9) % _HEIGHT
+        for _ in range(90):
+            sx = snow_rng.uniform(0, _WIDTH) + 6 * math.sin(
+                2 * math.pi * phase + _phase_seed(snow_rng))
+            sy = (snow_rng.uniform(0, _HEIGHT) + fall) % _HEIGHT
+            draw.ellipse([sx - 2, sy - 2, sx + 2, sy + 2],
+                         fill=(250, 252, 255, 240))
+    if not elements:
+        for i in range(7):
+            cx = rng.uniform(0, _WIDTH)
+            cy = rng.uniform(0, _HEIGHT)
+            radius = rng.uniform(14, 52)
+            drift = math.sin(2 * math.pi * (phase + i / 7)) * 26
+            color = colors[i % len(colors)]
+            draw.ellipse(
+                [cx - radius + drift, cy - radius,
+                 cx + radius + drift, cy + radius],
+                fill=(*color, 150))
     label = text[:48]
     draw.rectangle([0, _HEIGHT - 24, _WIDTH, _HEIGHT],
                    fill=(0, 0, 0, 140))
     draw.text((8, _HEIGHT - 18), label, fill=(255, 255, 255))
     return img
+
+
+def _phase_seed(rng) -> float:
+    return rng.random() * 6.28
+
+
+def _mean_abs_diff(img_a, img_b) -> float:
+    """Écart moyen absolu RGB entre deux images (mesure)."""
+    a = list(img_a.convert("RGB").resize((_WIDTH, _HEIGHT))
+             .getdata())
+    b = list(img_b.convert("RGB").resize((_WIDTH, _HEIGHT))
+             .getdata())
+    total = sum(abs(x[c] - y[c]) for x, y in zip(a, b)
+                for c in range(3))
+    return round(total / max(1, len(a) * 3), 3)
+
 
 
 def _frame_stats(img) -> dict[str, Any]:
@@ -316,13 +611,21 @@ def _result(op: str, artifacts: list[dict], payload: dict,
                       "cloud": False, "llm": False,
                       "separate_ai_engine_present": False},
         "fallback_local_reel": True,
+        "generation_locale_procedurale": True,
+        "ai_cloud": False,
         "promotable_fallback_local": True,
-        "matrix_promotable": False,
-        "promotion_note_fr": "Fallback local réel prouvé par "
-                             "appel MCP ; ne pas promouvoir "
-                             "l'ID matrice comme moteur IA/"
-                             "cloud/matériel sans vrai moteur "
-                             "séparé provisionné et prouvé.",
+        "matrix_promotable": meta["matrix_id"]
+        in PROMOTED_WAVE6_IDS,
+        "promotion_note_fr": (
+            "Lot wave6 GENERATION : génération locale "
+            "procédurale réelle mesurée par appel MCP, promue "
+            "bornée avec ce libellé-limite exact ; ce n'est "
+            "pas une IA cloud ni un modèle génératif."
+            if meta["matrix_id"] in PROMOTED_WAVE6_IDS else
+            "Fallback local réel prouvé par appel MCP ; hors "
+            "lot wave6 GENERATION, ne pas promouvoir l'ID "
+            "matrice comme moteur IA/cloud/matériel sans vrai "
+            "moteur séparé provisionné et prouvé."),
         "artifact": artifacts[0] if artifacts else None,
         "artifacts": artifacts,
         "result": payload,
@@ -357,10 +660,17 @@ def execute_operation(params: dict, bundle: Path, doc: dict,
     if op in ("video_generate_text", "image_generate",
               "animation_generate"):
         seed, text = frozen["seed"], frozen["text"]
-        payload.update({"text": text, "seed": seed})
+        elements = detect_scene_elements(text)
+        payload.update({"text": text, "seed": seed,
+                        "scene_elements": elements,
+                        "scene_interpretation": (
+                            "mots_cles_fr_en" if elements
+                            else "formes_abstraites_seedees")})
         frames = [_scene_frame(seed, text, i, total_frames)
                   for i in range(total_frames)]
         payload["frame"] = _frame_stats(frames[len(frames) // 2])
+        payload["frame_motion_mean_abs_diff"] = _mean_abs_diff(
+            frames[0], frames[len(frames) // 2])
         if op == "image_generate":
             produced = work / "image_generee.png"
             frames[0].save(produced)
@@ -386,13 +696,17 @@ def execute_operation(params: dict, bundle: Path, doc: dict,
             payload["output"].update(_probe_file(produced))
         limits = ["Génération procédurale locale déterministe "
                   "(seed du texte) : aucun modèle génératif, "
-                  "aucun cloud, le texte n'est pas interprété "
-                  "sémantiquement."]
+                  "aucun cloud, texte interprété seulement par "
+                  "mots-clés FR/EN bornés (12 éléments), aucun "
+                  "contenu sémantique hors vocabulaire."]
 
     elif op == "video_generate_image":
         source = assets["source"][2]
         produced = work / "video_depuis_image.mp4"
-        zoom = (f"scale=640:360,zoompan=z='min(zoom+0.0015,1.3)'"
+        zoom = (f"scale=1280:720,zoompan="
+                f"z='min(zoom+0.002,1.35)'"
+                f":x='iw/2-(iw/zoom/2)+on*1.2'"
+                f":y='ih/2-(ih/zoom/2)-on*0.6'"
                 f":d={total_frames}:s={_WIDTH}x{_HEIGHT}"
                 f":fps={_FPS}")
         _ffmpeg(["-loop", "1", "-i", str(source), "-vf", zoom,
@@ -404,9 +718,18 @@ def execute_operation(params: dict, bundle: Path, doc: dict,
                                work / "frame.png")
         with Image.open(frame) as img:
             payload["frame"] = _frame_stats(img)
-        limits = ["Animation Ken Burns de l'image fournie "
-                  "(zoompan) : aucun contenu nouveau généré "
-                  "par un modèle."]
+        first = _extract_frame(produced, 0.0, work / "f0.png")
+        last = _extract_frame(produced, max(0.0, duration - 0.15),
+                              work / "f1.png")
+        with Image.open(first) as a, Image.open(last) as b:
+            payload["frame_motion_mean_abs_diff"] = \
+                _mean_abs_diff(a, b)
+        payload["camera"] = {"zoom_from": 1.0, "zoom_to": 1.35,
+                             "pan": "droite_haut"}
+        limits = ["Vidéo générée localement depuis l'image "
+                  "fournie par animation caméra Ken Burns "
+                  "zoom+pan (zoompan) : aucun contenu nouveau "
+                  "généré par un modèle, aucune IA cloud."]
 
     elif op in ("video_generate_video", "old_video_restore",
                 "colorize_bw", "video_generate_complementary",
@@ -437,8 +760,11 @@ def execute_operation(params: dict, bundle: Path, doc: dict,
                 payload["frame_mean_abs_diff_rgb_max"] = max(
                     payload["frame_mean_abs_diff_rgb"])
                 payload["frame"] = _frame_stats(b_rgb)
-            limits = ["Variante stylisée déterministe de la "
-                      "source : aucune régénération IA."]
+            limits = ["Nouvelle vidéo générée localement "
+                      "depuis la source : variante stylisée "
+                      "déterministe mesurée, aucune "
+                      "régénération sémantique, aucune IA "
+                      "cloud."]
         elif op == "old_video_restore":
             produced = work / "video_restauree.mp4"
             _ffmpeg(["-t", f"{window:.3f}", "-i", str(source),
@@ -514,11 +840,19 @@ def execute_operation(params: dict, bundle: Path, doc: dict,
                                    work / "source.png")
             with Image.open(frame) as img:
                 mean = _frame_stats(img)["mean_rgb"]
+                quantized = img.convert("RGB").resize(
+                    (80, 45)).quantize(colors=5)
+                raw_palette = quantized.getpalette() or []
+                counts = sorted(quantized.getcolors() or [],
+                                reverse=True)
+                palette = [tuple(raw_palette[i * 3:i * 3 + 3])
+                           for _count, i in counts[:5]]
+            while len(palette) < 5:
+                palette.append(palette[-1] if palette
+                               else (64, 64, 64))
             payload["source_mean_rgb"] = mean
-            base = tuple(int(v) for v in mean)
-            palette = [tuple(max(0, min(255, int(
-                base[c] * factor))) for c in range(3))
-                       for factor in (0.55, 0.8, 1.0, 1.25, 1.5)]
+            payload["source_dominant_rgb"] = [
+                list(color) for color in palette]
             seed = hashlib.sha256(
                 f"complement-{mean}".encode()).hexdigest()[:16]
             frames_dir = work / "frames"
@@ -531,10 +865,19 @@ def execute_operation(params: dict, bundle: Path, doc: dict,
             produced = work / "sequence_complementaire.mp4"
             _encode_frames(frames_dir, produced)
             kind, fmt = "local_complementary_sequence", "mp4"
-            limits = ["B-roll procédural accordé aux couleurs "
-                      "moyennes mesurées : aucun contenu "
-                      "sémantiquement complémentaire généré "
-                      "par un modèle."]
+            out_frame = _extract_frame(
+                produced, duration / 2, work / "broll.png")
+            with Image.open(out_frame) as img:
+                out_mean = _frame_stats(img)["mean_rgb"]
+            payload["output_mean_rgb"] = out_mean
+            payload["mean_rgb_distance_source_output"] = round(
+                math.sqrt(sum((mean[c] - out_mean[c]) ** 2
+                              for c in range(3))), 2)
+            limits = ["Séquence complémentaire locale : B-roll "
+                      "procédural accordé à la palette dominante "
+                      "mesurée de la source ; aucun contenu "
+                      "sémantiquement complémentaire généré par "
+                      "un modèle, aucune IA cloud."]
         else:  # video_extend
             pingpong = work / "pingpong.mp4"
             _ffmpeg(["-t", f"{window:.3f}", "-i", str(source),
@@ -548,9 +891,17 @@ def execute_operation(params: dict, bundle: Path, doc: dict,
                      "-t", f"{duration:.3f}", "-c:v", "libx264",
                      "-pix_fmt", "yuv420p", "-an", str(produced)])
             kind, fmt = "local_video_extended", "mp4"
-            limits = ["Extension par boucle ping-pong réelle : "
-                      "aucune frame prédite par un modèle, le "
-                      "contenu se répète en aller-retour."]
+            cycle_s = round(2 * window, 3)
+            payload["loop"] = {
+                "mode": "ping_pong",
+                "cycle_s": cycle_s,
+                "repetitions": math.ceil(duration / cycle_s),
+                "target_duration_s": duration}
+            limits = ["Extension locale par boucle ping-pong "
+                      "réelle jusqu'à la durée cible mesurée : "
+                      "aucune frame prédite par un modèle, "
+                      "aucune IA cloud, le contenu se répète en "
+                      "aller-retour."]
         payload["output"].update(_probe_file(produced))
     else:  # pragma: no cover - enum fermé côté registre
         raise _invalid(f"{op} : opération y02 inconnue.")

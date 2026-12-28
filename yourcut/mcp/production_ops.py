@@ -631,7 +631,8 @@ def normalize_production_patch(patch, *, assets: list,
         "genre", "genre_options", "shooting_log", "script_text",
         "takes", "archive", "supports", "monitoring_lut",
         "intl_audio", "variants", "immersive", "video_output",
-        "immersive360_execute",
+        "immersive360_execute", "restauration_execute",
+        "vision_execute",
         "dolby_vision"})
     if unknown:
         raise _bad("production : clé(s) inconnue(s) "
@@ -908,6 +909,32 @@ def normalize_production_patch(patch, *, assets: list,
             out["immersive360_execute"] = normalize_immersive360(
                 patch["immersive360_execute"], asset_ids=asset_ids)
         except Immersive360Error as exc:
+            raise ProductionError(exc.code, exc.message_fr) from None
+    if patch.get("restauration_execute") is not None:
+        # Lot wave6 restauration (330,331,332,343,643,645,647,648) :
+        # spec validé ici, exécution ffmpeg/stdlib réelle non-IA
+        # seulement à l'écriture approuvée (media_tools), résultat
+        # mesuré dans production.restauration_result.
+        from yourcut.mcp.restauration_wave6 import (
+            RestaurationError, normalize_restauration)
+        try:
+            out["restauration_execute"] = normalize_restauration(
+                patch["restauration_execute"], asset_ids=asset_ids)
+        except RestaurationError as exc:
+            raise ProductionError(exc.code, exc.message_fr) from None
+    if patch.get("vision_execute") is not None:
+        # Lot wave6 VISION (624,625,626,627,629,640,641,642,644) :
+        # spec validé ici (625/626 refusés typés engine_unavailable
+        # sans modèle réel, avant approbation), exécution locale
+        # classique seulement à l'écriture approuvée
+        # (media_tools._execute_organize), résultat mesuré stocké
+        # dans production.vision_result.
+        from yourcut.mcp.vision_wave6 import (
+            VisionError, normalize_vision)
+        try:
+            out["vision_execute"] = normalize_vision(
+                patch["vision_execute"], asset_ids=asset_ids)
+        except VisionError as exc:
             raise ProductionError(exc.code, exc.message_fr) from None
     if patch.get("video_output") is not None:
         # 1162/1163/1164 wave2-z15 : fallback local fichier

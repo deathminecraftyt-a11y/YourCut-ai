@@ -829,9 +829,24 @@
             <h2>Accessibilité</h2>
             <ul>
               <li>Cibles tactiles d'au moins 48 px, focus visible, lien d'évitement.</li>
-              <li>Thèmes clair et sombre, respect de <code>prefers-reduced-motion</code>.</li>
+              <li>Thèmes clair et sombre, respect de <code>prefers-reduced-motion</code>,
+                  <code>prefers-contrast</code> et <code>forced-colors</code>.</li>
               <li>L'information n'est jamais portée par la couleur seule.</li>
             </ul>
+            <p>
+              <button id="contrast-btn" class="btn btn-glass" type="button"
+                      aria-pressed="false">Contraste élevé</button>
+            </p>
+            <p>
+              <label for="text-scale-select">Taille du texte</label>
+              <select id="text-scale-select" name="text-scale">
+                <option value="0.85">85 %</option>
+                <option value="1" selected>100 %</option>
+                <option value="1.25">125 %</option>
+                <option value="1.5">150 %</option>
+                <option value="2">200 %</option>
+              </select>
+            </p>
           </article>
           <article class="glass info-card">
             <h2>Crédit</h2>

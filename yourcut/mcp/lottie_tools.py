@@ -51,8 +51,21 @@ from yourcut.mcp.registry_tools import CanonicalToolError, _find_bundle
 __all__ = [
     "LottieToolError", "validate_lottie_import", "execute_lottie_import",
     "validate_lottie_export", "execute_lottie_export",
-    "lottie_metadata",
+    "lottie_metadata", "lottie_fingerprint", "lottie_document",
+    "lottie_package", "lottie_package_fingerprint",
 ]
+
+# Bornes décompressées dotLottie (wave6 multi-animations) : vérifiées
+# sur les tailles déclarées du zip AVANT toute lecture en mémoire.
+_MAX_INPUT_BYTES = 20 * 1024 * 1024
+_MAX_ANIMATIONS = 32
+_MAX_ANIMATION_BYTES = 20 * 1024 * 1024
+_MAX_ANIMATIONS_TOTAL_BYTES = 32 * 1024 * 1024
+_MAX_EMBEDDED_FILES = 64
+_MAX_EMBEDDED_FILE_BYTES = 20 * 1024 * 1024
+_MAX_EMBEDDED_TOTAL_BYTES = 32 * 1024 * 1024
+_MAX_MANIFEST_BYTES = 1024 * 1024
+_MAX_PACKAGE_TOTAL_BYTES = 64 * 1024 * 1024
 
 _SHA_RE = re.compile(r"^(?:sha256:)?([0-9a-f]{64})$")
 _COMP_RE = re.compile(r"^comp_([0-9]{1,18})$")
@@ -163,59 +176,209 @@ def _warnings(payload: Mapping[str, Any], bundle: Path) -> list[str]:
     return out
 
 
+def _animation_id(name: Any) -> str:
+    return re.sub(r"[^A-Za-z0-9_-]", "-",
+                  str(name or "animation"))[:64] or "animation"
 
-def lottie_metadata(data: bytes, fmt: str) -> dict:
-    """Lot26 (1321) : métadonnées Lottie relues localement, bornées.
 
-    JSON direct ou dotLottie (zip : manifest + 1re animation,
-    tailles bornées, aucun chemin extrait). Refus typé si le
-    contenu n'est pas une animation Lottie lisible.
-    """
-    if len(data) > 20 * 1024 * 1024:
-        raise LottieToolError("lottie_too_large",
-                              "Fichier Lottie trop gros (>20 Mio).")
-    doc = None
-    if fmt == "dotlottie":
-        try:
-            with zipfile.ZipFile(io.BytesIO(data)) as archive:
-                names = [n for n in archive.namelist()
-                         if n.startswith("animations/")
-                         and n.endswith(".json")]
-                if not names:
-                    raise LottieToolError(
-                        "lottie_invalid",
-                        "dotLottie sans animations/*.json.")
-                info = archive.getinfo(names[0])
-                if info.file_size > 20 * 1024 * 1024:
-                    raise LottieToolError(
-                        "lottie_too_large",
-                        "Animation dotLottie trop grosse.")
-                doc = json.loads(archive.read(names[0]).decode(
-                    "utf-8"))
-        except LottieToolError:
-            raise
-        except (ValueError, UnicodeDecodeError, zipfile.BadZipFile,
-                KeyError) as exc:
-            raise LottieToolError(
-                "lottie_invalid",
-                f"dotLottie illisible : {type(exc).__name__}.") from None
-    else:
-        try:
-            doc = json.loads(data.decode("utf-8"))
-        except (ValueError, UnicodeDecodeError):
-            raise LottieToolError(
-                "lottie_invalid", "Lottie JSON illisible.") from None
+def _check_lottie_doc(doc: Any) -> dict:
     if not isinstance(doc, dict) or not isinstance(
             doc.get("layers"), list):
         raise LottieToolError(
             "lottie_invalid",
             "Contenu sans layers : pas une animation Lottie.")
+    return doc
+
+
+def _parse_lottie_json(raw: bytes) -> dict:
+    try:
+        return _check_lottie_doc(json.loads(raw.decode("utf-8")))
+    except LottieToolError:
+        raise
+    except (ValueError, UnicodeDecodeError, RecursionError):
+        raise LottieToolError(
+            "lottie_invalid", "Lottie JSON illisible.") from None
+
+
+def lottie_package(data: bytes, fmt: str) -> dict:
+    """Package Lottie complet, borné (wave6 multi-animations).
+
+    dotLottie : TOUTES les animations directes ``animations/*.json``
+    dans l'ordre du manifeste (principale = première du manifeste,
+    animations hors manifeste ensuite triées par nom), entrées du
+    manifeste préservées telles quelles (loop, autoplay, speed…),
+    autres champs du manifeste préservés, fichiers embarqués
+    (images/, fonts/, …) préservés. Plafonds décompressés vérifiés
+    sur les tailles déclarées avant lecture : animations ≤ 32 et
+    ≤ 32 Mio au total, embarqués ≤ 64 fichiers, ≤ 20 Mio par
+    fichier et ≤ 32 Mio au total, manifeste ≤ 1 Mio, package
+    ≤ 64 Mio ; au-delà refus typé ``lottie_too_large``. Manifeste
+    référençant une animation absente, animation sans ``layers``,
+    doublons et chemins dangereux : refus ``lottie_invalid``.
+    JSON : une seule animation (id dérivé du nom), aucun embarqué.
+    """
+    if fmt != "dotlottie":
+        document = _parse_lottie_json(data)
+        anim_id = _animation_id(document.get("nm"))
+        return {"document": document,
+                "animations": [{"id": anim_id,
+                                "filename":
+                                    f"animations/{anim_id}.json",
+                                "document": document}],
+                "manifest": None,
+                "manifest_animations": [{"id": anim_id}],
+                "embedded": {}, "embedded_total_bytes": 0}
+    try:
+        archive = zipfile.ZipFile(io.BytesIO(data))
+        infos = archive.infolist()
+    except (zipfile.BadZipFile, ValueError) as exc:
+        raise LottieToolError(
+            "lottie_invalid",
+            f"dotLottie illisible : {type(exc).__name__}.") from None
+    with archive:
+        seen: set[str] = set()
+        anim_infos: dict[str, zipfile.ZipInfo] = {}
+        embedded_infos: list[zipfile.ZipInfo] = []
+        manifest_info = None
+        total = 0
+        for info in infos:
+            name = info.filename
+            if info.is_dir():
+                continue
+            if (not name or name in seen
+                    or name.startswith(("/", "\\"))
+                    or "\\" in name
+                    or ".." in Path(name).parts):
+                raise LottieToolError(
+                    "lottie_invalid",
+                    "dotLottie : entrée dupliquée ou chemin "
+                    "dangereux refusé.")
+            seen.add(name)
+            total += info.file_size
+            if total > _MAX_PACKAGE_TOTAL_BYTES:
+                raise LottieToolError(
+                    "lottie_too_large",
+                    "dotLottie décompressé trop gros "
+                    f"(> {_MAX_PACKAGE_TOTAL_BYTES // (1024 * 1024)} "
+                    "Mio au total).")
+            if name == "manifest.json":
+                manifest_info = info
+            elif (name.startswith("animations/")
+                    and name.endswith(".json")
+                    and "/" not in name[len("animations/"):]):
+                anim_infos[name[len("animations/"):-len(".json")]] \
+                    = info
+            else:
+                embedded_infos.append(info)
+        if not anim_infos:
+            raise LottieToolError(
+                "lottie_invalid",
+                "dotLottie sans animations/*.json.")
+        if len(anim_infos) > _MAX_ANIMATIONS:
+            raise LottieToolError(
+                "lottie_too_large",
+                f"dotLottie : plus de {_MAX_ANIMATIONS} animations "
+                "refusé.")
+        animations_total = sum(i.file_size
+                               for i in anim_infos.values())
+        if (animations_total > _MAX_ANIMATIONS_TOTAL_BYTES
+                or any(i.file_size > _MAX_ANIMATION_BYTES
+                       for i in anim_infos.values())):
+            raise LottieToolError(
+                "lottie_too_large",
+                "Animations dotLottie trop grosses (20 Mio par "
+                "animation, 32 Mio au total).")
+        embedded_total = sum(i.file_size for i in embedded_infos)
+        if (len(embedded_infos) > _MAX_EMBEDDED_FILES
+                or embedded_total > _MAX_EMBEDDED_TOTAL_BYTES
+                or any(i.file_size > _MAX_EMBEDDED_FILE_BYTES
+                       for i in embedded_infos)):
+            raise LottieToolError(
+                "lottie_too_large",
+                "Fichiers embarqués dotLottie hors bornes "
+                f"({_MAX_EMBEDDED_FILES} fichiers max, 20 Mio par "
+                "fichier, 32 Mio au total décompressé).")
+        manifest = None
+        manifest_entries: list[dict] = []
+        if manifest_info is not None:
+            if manifest_info.file_size > _MAX_MANIFEST_BYTES:
+                raise LottieToolError(
+                    "lottie_too_large",
+                    "Manifeste dotLottie trop gros (> 1 Mio).")
+            try:
+                manifest = json.loads(archive.read(
+                    "manifest.json").decode("utf-8"))
+            except (ValueError, UnicodeDecodeError, KeyError,
+                    RecursionError):
+                raise LottieToolError(
+                    "lottie_invalid",
+                    "Manifeste dotLottie illisible.") from None
+            if not isinstance(manifest, dict):
+                raise LottieToolError(
+                    "lottie_invalid",
+                    "Manifeste dotLottie illisible.")
+            raw_entries = manifest.get("animations") or []
+            if not isinstance(raw_entries, list):
+                raise LottieToolError(
+                    "lottie_invalid",
+                    "Manifeste dotLottie : animations illisibles.")
+            entry_ids: set[str] = set()
+            for entry in raw_entries:
+                if (not isinstance(entry, dict)
+                        or not isinstance(entry.get("id"), str)
+                        or not entry["id"]
+                        or entry["id"] in entry_ids):
+                    raise LottieToolError(
+                        "lottie_invalid",
+                        "Manifeste dotLottie : entrée animation "
+                        "invalide ou dupliquée.")
+                if entry["id"] not in anim_infos:
+                    raise LottieToolError(
+                        "lottie_invalid",
+                        "Manifeste dotLottie référençant une "
+                        "animation absente du package.")
+                entry_ids.add(entry["id"])
+                manifest_entries.append(entry)
+        ordered_ids = [e["id"] for e in manifest_entries] + sorted(
+            set(anim_infos) - {e["id"] for e in manifest_entries})
+        # Animations présentes mais hors manifeste : entrée
+        # synthétisée pour un manifeste d'export valide et complet.
+        effective_entries = manifest_entries + [
+            {"id": anim_id} for anim_id in ordered_ids
+            if anim_id not in {e["id"] for e in manifest_entries}]
+        try:
+            animations = [{
+                "id": anim_id,
+                "filename": anim_infos[anim_id].filename,
+                "document": _parse_lottie_json(
+                    archive.read(anim_infos[anim_id].filename)),
+            } for anim_id in ordered_ids]
+            embedded = {info.filename: archive.read(info.filename)
+                        for info in embedded_infos}
+        except LottieToolError:
+            raise
+        except (zipfile.BadZipFile, KeyError, RuntimeError,
+                NotImplementedError) as exc:
+            raise LottieToolError(
+                "lottie_invalid",
+                f"dotLottie illisible : {type(exc).__name__}.") \
+                from None
+    return {"document": animations[0]["document"],
+            "animations": animations, "manifest": manifest,
+            "manifest_animations": effective_entries,
+            "embedded": embedded,
+            "embedded_total_bytes": embedded_total}
+
+
+def _doc_metadata(doc: dict) -> dict:
     fr = doc.get("fr") if isinstance(doc.get("fr"), (int, float)) \
         and not isinstance(doc.get("fr"), bool) else None
     ip, op = doc.get("ip"), doc.get("op")
     duration = None
-    if fr and isinstance(ip, (int, float)) and isinstance(
-            op, (int, float)) and op > ip:
+    if fr and isinstance(ip, (int, float)) \
+            and not isinstance(ip, bool) \
+            and isinstance(op, (int, float)) \
+            and not isinstance(op, bool) and op > ip:
         duration = round((op - ip) / fr, 6)
     return {"name": str(doc.get("nm") or "")[:120] or None,
             "version": str(doc.get("v") or "")[:32] or None,
@@ -225,6 +388,91 @@ def lottie_metadata(data: bytes, fmt: str) -> dict:
             "layers": len(doc["layers"]),
             "assets": len(doc.get("assets") or [])
             if isinstance(doc.get("assets"), list) else 0}
+
+
+def _package_metadata(package: dict) -> dict:
+    metadata = _doc_metadata(package["document"])
+    metadata["animation_count"] = len(package["animations"])
+    metadata["animations"] = [{
+        "id": anim["id"][:120],
+        "name": _doc_metadata(anim["document"])["name"],
+        "layers": len(anim["document"]["layers"]),
+        "duration_s": _doc_metadata(anim["document"])["duration_s"],
+    } for anim in package["animations"]]
+    metadata["embedded_files"] = sorted(package["embedded"])
+    metadata["embedded_total_bytes"] = \
+        package["embedded_total_bytes"]
+    return metadata
+
+
+def lottie_metadata(data: bytes, fmt: str) -> dict:
+    """Lot26 (1321) : métadonnées Lottie relues localement, bornées.
+
+    JSON direct ou dotLottie complet (toutes animations dans
+    l'ordre du manifeste, principale en tête, plafonds
+    décompressés du package vérifiés). Refus typé si le contenu
+    n'est pas une animation Lottie lisible ou hors bornes.
+    """
+    if len(data) > _MAX_INPUT_BYTES:
+        raise LottieToolError("lottie_too_large",
+                              "Fichier Lottie trop gros (>20 Mio).")
+    return _package_metadata(lottie_package(data, fmt))
+
+
+def lottie_document(data: bytes, fmt: str) -> tuple[dict, dict]:
+    """Wave6 1321/1322 : document principal + fichiers embarqués.
+
+    Compatibilité : pour le package complet multi-animations,
+    utiliser ``lottie_package``.
+    """
+    package = lottie_package(data, fmt)
+    return package["document"], package["embedded"]
+
+
+def lottie_fingerprint(document: dict,
+                       embedded: dict | None = None) -> str:
+    """Empreinte sémantique canonique (aller-retour mesuré).
+
+    JSON canonique trié du document complet (calques, keyframes,
+    shapes, assets, expressions) + hash de chaque fichier
+    embarqué. Pour un package multi-animations, utiliser
+    ``lottie_package_fingerprint`` qui couvre tout le package.
+    """
+    digest = hashlib.sha256(json.dumps(
+        document, sort_keys=True, ensure_ascii=False,
+        separators=(",", ":")).encode("utf-8"))
+    for name in sorted(embedded or {}):
+        digest.update(name.encode("utf-8"))
+        digest.update(hashlib.sha256(
+            embedded[name]).digest())
+    return digest.hexdigest()
+
+
+def lottie_package_fingerprint(package: dict) -> str:
+    """Empreinte du package complet : toutes les animations dans
+    l'ordre (id + document canonique), entrées du manifeste
+    effectives, autres champs du manifeste (hors version/
+    generator, provenance), hash de chaque fichier embarqué.
+    Égale après import->export->réimport si et seulement si rien
+    n'est perdu ; un JSON exporté en dotLottie puis réimporté
+    garde la même empreinte."""
+    manifest = package.get("manifest") or {}
+    rest = {key: value for key, value in manifest.items()
+            if key not in ("animations", "version", "generator")}
+    canonical = {
+        "animations": [{"id": anim["id"],
+                        "document": anim["document"]}
+                       for anim in package["animations"]],
+        "manifest_animations": package["manifest_animations"],
+        "manifest_rest": rest,
+        "embedded": {name: hashlib.sha256(content).hexdigest()
+                     for name, content in sorted(
+                         package["embedded"].items())},
+    }
+    return hashlib.sha256(json.dumps(
+        canonical, sort_keys=True, ensure_ascii=False,
+        separators=(",", ":")).encode("utf-8")).hexdigest()
+
 
 # -- import ------------------------------------------------------------------
 
@@ -343,6 +591,9 @@ def _execute_lottie_import_local(root: Path,
             "asset_hash_mismatch",
             "Contenu déposé altéré : refusé, rien n'est importé.")
     metadata = lottie_metadata(data, asset.format)
+    package = lottie_package(data, asset.format)
+    fingerprint = lottie_package_fingerprint(package)
+    animation_ids = [anim["id"] for anim in package["animations"]]
     ext = "lottie" if asset.format == "dotlottie" else "json"
     relative = f"media/lottie-{params['sha256'][:16]}.{ext}"
     target = bundle / relative
@@ -365,7 +616,12 @@ def _execute_lottie_import_local(root: Path,
         or f"Lottie {params['asset_id']}",
         "sha256": params["sha256"], "paths": [relative],
         "probe": {"source": "lottie_import_local",
-                  "lottie": metadata}})
+                  "lottie": metadata,
+                  "fingerprint": fingerprint,
+                  "animations": animation_ids,
+                  "embedded_files": sorted(package["embedded"]),
+                  "embedded_total_bytes":
+                      package["embedded_total_bytes"]}})
     revision = _save_bundle_doc(
         bundle, doc, "Import Lottie local (1321)")
     return {"project_id": params["project_id"],
@@ -373,6 +629,12 @@ def _execute_lottie_import_local(root: Path,
             "bundle_asset_id": bundle_asset_id,
             "format": asset.format, "local": True,
             "engine_used": False, "metadata": metadata,
+            "fingerprint": fingerprint,
+            "animations": animation_ids,
+            "animation_count": len(animation_ids),
+            "embedded_files": sorted(package["embedded"]),
+            "embedded_total_bytes":
+                package["embedded_total_bytes"],
             "sha256": params["sha256"], "bytes": len(data),
             "revision": revision,
             "message_fr": "Animation Lottie importée localement "
@@ -551,7 +813,15 @@ def validate_lottie_export(root: str | Path,
 
 def _execute_lottie_export_local(root: Path,
                                  params: Mapping[str, Any]) -> dict:
-    """1322 : réexport Lottie JSON / dotLottie mesuré, local."""
+    """1322 : réexport Lottie JSON / dotLottie mesuré, local.
+
+    dotLottie : package complet préservé (toutes animations dans
+    l'ordre du manifeste, entrées et champs du manifeste, fichiers
+    embarqués), empreinte de package relue identique exigée.
+    JSON : animation principale seule ; avertissement honnête si
+    des animations secondaires ou des fichiers embarqués, que le
+    JSON seul ne porte pas, sont laissés de côté.
+    """
     bundle, doc = _bundle(root, params["project_id"])
     _check_revision(doc, params, "lottie_export")
     entry, source = _local_lottie_entry(
@@ -562,61 +832,101 @@ def _execute_lottie_export_local(root: Path,
         raise LottieToolError(
             "asset_hash_mismatch",
             "Fichier Lottie local altéré : rien n'est exporté.")
-    # Document Lottie normalisé (dotLottie -> animation interne).
-    if entry.get("format") == "dotlottie":
-        with zipfile.ZipFile(io.BytesIO(data)) as archive:
-            names = [n for n in archive.namelist()
-                     if n.startswith("animations/")
-                     and n.endswith(".json")]
-            document = json.loads(
-                archive.read(names[0]).decode("utf-8"))
-    else:
-        document = json.loads(data.decode("utf-8"))
-    metadata = lottie_metadata(
-        json.dumps(document).encode("utf-8"), "lottie-json")
+    package = lottie_package(
+        data, "dotlottie" if entry.get("format") == "dotlottie"
+        else "lottie-json")
+    fingerprint = lottie_package_fingerprint(package)
+    metadata = _package_metadata(package)
     fmt = params["format"]
     export_id = "lottie_" + uuid.uuid4().hex[:16]
     exports = bundle / "exports"
     exports.mkdir(parents=True, exist_ok=True)
     target = exports / f"{export_id}.{fmt}"
+    warnings: list[str] = []
     if fmt == "json":
-        payload = json.dumps(document, ensure_ascii=False,
+        payload = json.dumps(package["document"],
+                             ensure_ascii=False,
                              indent=1).encode("utf-8")
+        dropped = []
+        if len(package["animations"]) > 1:
+            dropped.append(
+                f"{len(package['animations']) - 1} animation(s) "
+                "secondaire(s)")
+        if package["embedded"]:
+            dropped.append(
+                f"{len(package['embedded'])} fichier(s) "
+                "embarqué(s)")
+        if dropped:
+            warnings.append(
+                "Export JSON : animation principale seule, "
+                + " et ".join(dropped)
+                + " non porté(s) par le JSON seul ; exporter en "
+                  "format=lottie pour tout préserver.")
     else:
+        manifest = dict(package["manifest"] or {})
+        manifest.setdefault("version", "1")
+        manifest.setdefault("generator", "YourCut local (1322)")
+        manifest["animations"] = package["manifest_animations"]
         buffer = io.BytesIO()
-        anim_id = re.sub(r"[^A-Za-z0-9_-]", "-",
-                         str(metadata.get("name")
-                             or "animation"))[:64] or "animation"
         with zipfile.ZipFile(buffer, "w",
                              zipfile.ZIP_DEFLATED) as archive:
-            archive.writestr("manifest.json", json.dumps({
-                "version": "1",
-                "generator": "YourCut local (1322)",
-                "animations": [{"id": anim_id}]}))
-            archive.writestr(f"animations/{anim_id}.json",
-                             json.dumps(document,
-                                        ensure_ascii=False))
+            archive.writestr("manifest.json", json.dumps(
+                manifest, ensure_ascii=False))
+            for anim in package["animations"]:
+                archive.writestr(anim["filename"], json.dumps(
+                    anim["document"], ensure_ascii=False))
+            for name in sorted(package["embedded"]):
+                archive.writestr(name, package["embedded"][name])
         payload = buffer.getvalue()
     tmp = target.with_suffix(target.suffix + ".tmp")
     tmp.write_bytes(payload)
     os.replace(tmp, target)
-    # Relecture de preuve : métadonnées de l'export == source.
-    reread = lottie_metadata(
+    # Relecture de preuve du payload publié (bornes décompressées
+    # du package, pas le plafond d'entrée : payload local borné).
+    reread_package = lottie_package(
         payload, "dotlottie" if fmt == "lottie" else "lottie-json")
+    reread = _package_metadata(reread_package)
+    reread_fp = lottie_package_fingerprint(reread_package)
+    if fmt == "lottie":
+        expected_fp = fingerprint
+    else:
+        # JSON : empreinte attendue du package réduit à la
+        # principale (id dérivé du nom, comme à la relecture).
+        primary_id = _animation_id(
+            package["document"].get("nm"))
+        expected_fp = lottie_package_fingerprint({
+            "animations": [{"id": primary_id,
+                            "document": package["document"]}],
+            "manifest": None,
+            "manifest_animations": [{"id": primary_id}],
+            "embedded": {}})
     if reread["layers"] != metadata["layers"] \
-            or reread["duration_s"] != metadata["duration_s"]:
+            or reread["duration_s"] != metadata["duration_s"] \
+            or reread_fp != expected_fp:
         target.unlink(missing_ok=True)
         raise LottieToolError(
             "engine_failed",
             "Export Lottie local relu différent de la source : "
             "rien n'est publié.")
+    animation_ids = [anim["id"] for anim in package["animations"]]
     return {"project_id": params["project_id"],
             "export_id": export_id, "format": fmt, "local": True,
             "engine_used": False,
             "bundle_asset_id": entry["id"],
+            "fingerprint": reread_fp,
+            "source_fingerprint": fingerprint,
+            "animations": animation_ids if fmt == "lottie"
+            else animation_ids[:1],
+            "animation_count": len(animation_ids)
+            if fmt == "lottie" else 1,
+            "embedded_files": sorted(package["embedded"])
+            if fmt == "lottie" else [],
+            "embedded_total_bytes":
+                package["embedded_total_bytes"]
+            if fmt == "lottie" else 0,
             "metadata": reread, "bytes": len(payload),
             "sha256": hashlib.sha256(payload).hexdigest(),
-            "warnings": [],
+            "warnings": warnings,
             "message_fr": "Composition Lottie exportée "
                           "localement dans le bundle (exports/), "
                           "contenu relu et comparé à la source, "

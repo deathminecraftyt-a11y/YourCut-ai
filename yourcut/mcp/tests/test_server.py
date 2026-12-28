@@ -492,7 +492,8 @@ class McpStdioTest(unittest.TestCase):
             self.assertFalse(result["isError"], (name, result))
             self.assertIn(key, result["structuredContent"], name)
         result, _ = self.call_tool("yourcut.preset_list", {})
-        self.assertEqual(result["structuredContent"]["total"], 8)
+        # 8 + 5 presets plateforme wave6 publication = 13.
+        self.assertEqual(result["structuredContent"]["total"], 13)
 
     def test_canonical_invalid_and_raw_args_refused(self):
         result, _ = self.call_tool("yourcut.preset_list",

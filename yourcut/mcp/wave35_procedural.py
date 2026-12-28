@@ -953,8 +953,15 @@ def _prores_raw(root, out_dir, spec, artifacts):
     caps = format_capabilities()["prores_raw"]
     raw = spec.get("input_file")
     if not raw:
+        version = subprocess.run(
+            [shutil.which("ffmpeg"), "-version"],
+            capture_output=True, text=True, timeout=30)
         return ({"engine": "ffmpeg-systeme",
+                 "ffmpeg_version": (version.stdout or "")
+                 .splitlines()[0][:120] if version.stdout
+                 else None,
                  "status": "decode_only_no_sample",
+                 "decoded_frames": 0,
                  "decoder_present": caps["decoder"],
                  "encoder_present": caps["encoder"]},
                 "Décodeur prores_raw présent, aucun encodeur ; "
@@ -969,11 +976,32 @@ def _prores_raw(root, out_dir, spec, artifacts):
             "not_prores_raw",
             f"Fichier relu codec={probe.get('codec_name')} ; "
             "pas du ProRes RAW, rien importé.")
+    # Wave6 775 : décodage réel mesuré frame par frame avant
+    # tout transcode (ffprobe -count_frames décode chaque frame).
+    counted = subprocess.run(
+        [shutil.which("ffprobe"), "-v", "error",
+         "-select_streams", "v:0", "-count_frames",
+         "-show_entries", "stream=nb_read_frames",
+         "-of", "json", str(source)],
+        capture_output=True, text=True, timeout=300)
+    frames = None
+    if counted.returncode == 0:
+        streams = json.loads(
+            counted.stdout or "{}").get("streams") or []
+        if streams:
+            frames = int(streams[0].get("nb_read_frames") or 0)
+    if not frames:
+        raise Wave35Error(
+            "prores_raw_decode_failed",
+            "Échantillon étiqueté prores_raw mais aucune frame "
+            "décodée par FFmpeg local : import refusé, rien "
+            "n'est promis.")
     proxy = out_dir / "prores-raw-proxy.mp4"
     _run([shutil.which("ffmpeg"), "-y", "-i", str(source),
           "-c:v", "libx264", "-pix_fmt", "yuv420p", str(proxy)])
     artifacts.append(_artifact(root, proxy, "video"))
     return ({"engine": "ffmpeg-systeme", "probe": probe,
+             "decoded_frames": frames,
              "proxy_probe": _probe(proxy),
              "decoder_present": True, "encoder_present": False},
             "Import decode-only + proxy ; ré-export ProRes RAW "

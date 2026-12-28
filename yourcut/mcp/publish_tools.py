@@ -117,7 +117,8 @@ APPROVAL_SCOPE = "yourcut.publish.approve"
 # direct, bloqué hors YouTube (limites officielles non
 # vérifiées, voir PLATFORM_LIMITS).
 PLATFORMS = ("youtube", "tiktok", "instagram", "x", "facebook")
-PACKAGE_PLATFORMS = ("youtube", "tiktok", "instagram",
+PACKAGE_PLATFORMS = ("youtube", "youtube_shorts",
+                     "tiktok", "instagram",
                      "instagram_reels", "facebook",
                      "facebook_reels", "x", "linkedin",
                      "vimeo", "twitch", "other")
@@ -198,6 +199,9 @@ def _pkg(title, desc, tags, vis, duration=None, size_mb=None,
 
 PACKAGE_PLATFORM_LIMITS: Mapping[str, Mapping[str, Any]] = {
     "youtube": _pkg(100, 5000, 15, VISIBILITIES),
+    # 892 YouTube Shorts (wave6) : vertical, 180 s prudent.
+    "youtube_shorts": _pkg(100, 5000, 15, VISIBILITIES,
+                           duration=180, aspect=(0.4, 0.8)),
     "tiktok": _pkg(2200, 2200, 30, ("private", "public"),
                    duration=3600, aspect=(0.4, 1.0)),
     # 894 Instagram fil : ratio 4:5..1.91:1 au pré-vol.
@@ -228,13 +232,15 @@ PACKAGE_PLATFORM_LIMITS: Mapping[str, Mapping[str, Any]] = {
 #: existant ; aucun nouveau preset catalogue créé au lot36).
 PLATFORM_PRESETS: Mapping[str, str] = {
     "youtube": "yourcut-youtube-1080p",
+    "youtube_shorts": "yourcut-shorts",
     "tiktok": "yourcut-tiktok",
-    "instagram": "yourcut-reels",
+    # Wave6 : presets dédiés 894/896/897/898/899.
+    "instagram": "yourcut-instagram",
     "instagram_reels": "yourcut-reels",
-    "facebook": "yourcut-youtube-1080p",
-    "facebook_reels": "yourcut-reels",
-    "x": "yourcut-youtube-1080p",
-    "linkedin": "yourcut-youtube-1080p",
+    "facebook": "yourcut-facebook",
+    "facebook_reels": "yourcut-facebook-reels",
+    "x": "yourcut-x",
+    "linkedin": "yourcut-linkedin",
     "vimeo": "yourcut-youtube-1080p",
     "twitch": "yourcut-youtube-1080p",
     "other": "yourcut-youtube-1080p",

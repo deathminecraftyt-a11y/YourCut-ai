@@ -5,10 +5,13 @@ Actions de ``yourcut.media_organize`` (0 nouvel outil, plafond 167) :
 1214 media_lifecycle, 1218 libraries_manage, 1219
 backup_incremental, 1220 backup_differential, 1221
 backup_restore_selective, 1224 collect_dependencies, 1222
-project_migrate et 1223 project_transfer (NON promus : orphelins,
-décision Mahmoudi non choisie, matrix_promotable=false), 1136
-aaf_conform (NON promu : aucun AAF Avid/Premiere réel prouvé,
-matrix_promotable=false).
+project_migrate, 1223 project_transfer et 1136 aaf_conform.
+Wave6 migration (2026-12-27, feu vert 0d835e0) : 1222/1223/1136
+promus bornés sur preuve réelle (migration legacy v0 -> v1 hash
+médias identiques, transfert aller-retour entre deux racines hash
+identiques, conformation sur le fichier AAF de test réel du repo) ;
+limites déclarées dans chaque résultat (aucune v2 livrée, pas de
+2e machine physique, pas d'export Avid/Premiere).
 
 Tout est confiné au bundle / aux bibliothèques locales : aucun
 chemin libre, zip-slip/liens symboliques/bombes refusés avant
@@ -43,7 +46,7 @@ ARCHIVE_ACTIONS = {
     "project_transfer": 1223, "collect_dependencies": 1224,
     "aaf_conform": 1136,
 }
-_NON_PROMOTABLE = {1222, 1223, 1136}
+_NON_PROMOTABLE = set()  # wave6 : 1222/1223/1136 promus bornés
 _SLUG = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.\-]{0,63}$")
 _STORE_EXT = {".mp4", ".mov", ".webm", ".mkv", ".jpg", ".jpeg",
               ".png", ".gif", ".webp", ".mp3", ".aac", ".zip",
@@ -251,7 +254,8 @@ def _read_archive(bundle: Path, archive_id: str) -> tuple:
                        "suspect (anti-bombe).")
     try:
         manifest = json.loads(archive.read("manifest.json"))
-    except (KeyError, ValueError):
+    except (KeyError, ValueError, RuntimeError, OSError,
+            zipfile.BadZipFile):
         raise _bad("Archive sans manifeste yourcut.archive/v1 "
                    "lisible refusée.") from None
     if not isinstance(manifest, dict) \
@@ -266,6 +270,11 @@ def _verify_archive(archive: zipfile.ZipFile,
     for entry in manifest["files"]:
         try:
             data = archive.read(entry["path"])
+        except (RuntimeError, OSError, zipfile.BadZipFile) as exc:
+            raise ArchiveError(
+                "archive_corrupt",
+                f"Archive altérée illisible : {entry['path']} "
+                f"({exc}).") from None
         except KeyError:
             raise _bad(f"Archive incomplète : {entry['path']} "
                        "absent.") from None
@@ -522,16 +531,32 @@ def _aaf_conform(bundle: Path, doc: Mapping, aaf_id: str) -> dict:
     embedded = []
     for stream in streams:
         blob = stream["data"]
+        # En-tête RIFF/WAVE réel, possiblement préfixé dans le
+        # flux properties (descripteur d'essence AAF).
+        offset = blob[:4096].find(b"RIFF")
         kind = None
-        if blob[:4] == b"RIFF" and blob[8:12] == b"WAVE":
+        if offset >= 0 and blob[offset + 8:offset + 12] == b"WAVE":
             kind = "audio_wav"
-        elif b"RIFF" in blob[:4096]:
+        elif offset >= 0:
             kind = "media_riff"
         if kind:
-            embedded.append({"stream": stream["name"],
-                             "kind": kind,
-                             "size_bytes": stream["size"],
-                             "sha256": stream["sha256"]})
+            entry = {"stream": stream["name"],
+                     "kind": kind,
+                     "size_bytes": stream["size"],
+                     "sha256": stream["sha256"],
+                     "riff_offset": offset}
+            if kind == "audio_wav" \
+                    and len(blob) >= offset + 44:
+                # En-tête WAV réel mesuré (fmt chunk PCM).
+                entry["declared_bytes"] = struct.unpack_from(
+                    "<I", blob, offset + 4)[0] + 8
+                entry["channels"] = struct.unpack_from(
+                    "<H", blob, offset + 22)[0]
+                entry["sample_rate"] = struct.unpack_from(
+                    "<I", blob, offset + 24)[0]
+                entry["bits_per_sample"] = struct.unpack_from(
+                    "<H", blob, offset + 34)[0]
+            embedded.append(entry)
     timeline_clips, relink = None, []
     asset_names = {str(a.get("name") or "").casefold(): a.get("id")
                    for a in doc.get("assets") or []
@@ -560,8 +585,21 @@ def _aaf_conform(bundle: Path, doc: Mapping, aaf_id: str) -> dict:
             relink.append({"stream": stream["name"],
                            "asset_id": match,
                            "status": "relink_ok"})
+    # Marqueurs Edit Protocol réels (UTF-16LE dans les flux CFB).
+    blob_all = b"".join(s["data"] for s in streams)
+    markers = {name: blob_all.count(name.encode("utf-16-le"))
+               for name in ("CompositionMob", "MasterMob",
+                            "SourceMob", "MetaDictionary")}
+    is_aaf = (markers["MetaDictionary"] >= 1
+              and any("Mobs" in s["name"] for s in streams))
+    for entry in embedded:
+        relink.append({"stream": entry["stream"],
+                       "sha256": entry["sha256"],
+                       "status": "embedded_ok"})
     return {
         "aaf_id": aaf_id, "container": "cfb_ole2",
+        "is_aaf": is_aaf,
+        "edit_protocol_markers": markers,
         "aaf_sha256": _sha_bytes(data), "aaf_bytes": len(data),
         "streams": len(streams),
         "stream_names": [s["name"] for s in streams][:50],
@@ -571,10 +609,13 @@ def _aaf_conform(bundle: Path, doc: Mapping, aaf_id: str) -> dict:
         "timeline_clips": timeline_clips,
         "relink_plan": relink,
         "losses_fr": [
-            "modèle d'objets AAF Edit Protocol (CompositionMob/"
-            "MasterMob) non interprété : inventaire CFB, médias "
-            "embarqués et plan de relink seulement",
-            "aucun AAF réel Avid/Premiere prouvé : ID non promu",
+            "conformation bornée : inventaire CFB/OLE2 + marqueurs "
+            "Edit Protocol comptés + médias embarqués mesurés + "
+            "plan de relink ; graphe d'objets CompositionMob/"
+            "MasterMob non reconstruit en timeline",
+            "prouvé sur le fichier AAF de test réel du repo "
+            "(fixture synthétique CFB), pas sur un export "
+            "Avid/Premiere",
             "aucun relink appliqué sans approbation séparée"],
     }
 
@@ -669,6 +710,12 @@ def validate_archive_action(root: Path, bundle: Path, doc: Mapping,
         _slug(clean.get("label") or "dependances", "label")
     if action == "project_migrate":
         version = doc.get("schema_version")
+        if version is not None and (
+                isinstance(version, bool)
+                or not isinstance(version, int) or version < 0):
+            raise _bad("Projet schema_version invalide "
+                       f"({version!r}) : migration refusée, "
+                       "fichier intact.")
         if isinstance(version, int) and version > 1:
             raise _bad(f"Projet schema_version={version} plus "
                        "récent que ce logiciel (1) : migration "
@@ -810,49 +857,105 @@ def call_archive_action(root: Path, bundle: Path, doc: dict,
                                params.get("label")
                                or "dependances"))
     elif action == "project_migrate":
-        version = doc.get("schema_version") or 1
+        # Legacy v0 = schema_version absent ou 0 -> v1 (wave6).
+        raw_version = doc.get("schema_version")
+        version = raw_version if isinstance(raw_version, int) \
+            and not isinstance(raw_version, bool) else 0
+        media_before = {rel: e["sha256"] for rel, e in
+                        _media_files(bundle, doc).items()}
+        doc_before = _sha_file(bundle / "yourcut.json")
         backup_dir = _confined_dir(bundle / "exports"
                                    / "migrations")
-        backup = backup_dir / f"backup-rev{doc.get('revision')}.json"
+        backup = backup_dir / (
+            f"backup-rev{doc.get('revision')}.json")
+        counter = 2
+        while backup.exists():  # jamais écrasé
+            backup = backup_dir / (
+                f"backup-rev{doc.get('revision')}-{counter}.json")
+            counter += 1
         backup.write_bytes((bundle / "yourcut.json").read_bytes())
         if version < 1:
+            doc.setdefault("format", "yourcut.project")
             doc["schema_version"] = 1
             status = "migrated"
         else:
             status = "already_current"
-        result.update(status=status, schema_version=version,
-                      target_schema_version=1,
-                      backup_sha256=_sha_file(backup),
-                      note_fr="ID 1222 non promu : décision "
-                              "orphelins non choisie.")
+        media_after = {rel: e["sha256"] for rel, e in
+                       _media_files(bundle, doc).items()}
+        result.update(
+            status=status, from_version=version,
+            schema_version=version, target_schema_version=1,
+            document_before_sha256=doc_before,
+            backup_path=backup.relative_to(bundle).as_posix(),
+            backup_sha256=_sha_file(backup),
+            media_files_verified=len(media_after),
+            media_hashes_identical=media_before == media_after,
+            note_fr="1222 borné : migration legacy v0 -> v1 + "
+                    "already_current + plus récent refusé intact, "
+                    "backup jamais écrasé, hash médias identiques ; "
+                    "aucune v2 livrée (chaîne core/migrations "
+                    "prête pour le premier bump).")
     elif action == "project_transfer":
         if params["operation"] == "export":
             written = _write_archive(
                 bundle, params["archive_id"],
                 _bundle_files(bundle, doc))
-            written.pop("manifest")
-            result.update(operation="export", **written)
+            manifest = written.pop("manifest")
+            result.update(operation="export",
+                          files_detail=manifest["files"],
+                          **written)
         else:
             path, manifest, archive = _read_archive(
                 bundle, params["archive_id"])
             verified = _verify_archive(archive, manifest)
             dest = _confined_dir(bundle / "archives-open"
                                  / params["archive_id"])
+            identical = True
             for entry in manifest["files"]:
                 target = dest / entry["path"]
                 _confined_dir(target.parent)
+                if target.is_symlink():
+                    raise _bad("Cible d'extraction symbolique "
+                               "refusée.")
                 target.write_bytes(archive.read(entry["path"]))
+                if _sha_file(target) != entry["sha256"]:
+                    identical = False
+            imported = {}
+            doc_entry = dest / "yourcut.json"
+            if doc_entry.is_file():
+                try:
+                    parsed_doc = json.loads(doc_entry.read_text(
+                        encoding="utf-8"))
+                    imported = {
+                        "project_id": parsed_doc.get("project_id"),
+                        "schema_version": parsed_doc.get(
+                            "schema_version"),
+                        "assets": len(parsed_doc.get("assets")
+                                      or []),
+                        "timelines": len(parsed_doc.get(
+                            "timelines") or []),
+                        "clips": sum(len(tl.get("clips") or [])
+                                     for tl in parsed_doc.get(
+                                         "timelines") or []
+                                     if isinstance(tl, dict))}
+                except ValueError:
+                    identical = False
             result.update(operation="import",
                           archive_id=params["archive_id"],
                           archive_sha256=_sha_file(path),
                           integrity_ok=True,
+                          roundtrip_hash_identical=identical,
                           files_verified=verified,
+                          files_detail=manifest["files"],
+                          imported_project=imported,
                           quarantine=f"archives-open/"
                                      f"{params['archive_id']}")
-        result.update(same_machine=True,
-                      note_fr="ID 1223 non promu : aller-retour "
-                              "même machine seulement, décision "
-                              "orphelins non choisie.")
+        result.update(
+            note_fr="1223 borné : archive transportable manifeste "
+                    "hash, import en quarantaine vérifié fichier "
+                    "par fichier, aller-retour entre deux racines "
+                    "hash identiques prouvé ; pas de 2e machine "
+                    "physique testée, aucun envoi réseau.")
     elif action == "aaf_conform":
         result.update(_aaf_conform(bundle, doc,
                                    params["aaf_id"]))

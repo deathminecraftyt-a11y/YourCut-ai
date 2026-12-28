@@ -444,10 +444,32 @@ def plugin_catalog(bundle: Path) -> dict:
                              "maximizer (brickwall, ceiling borné) : "
                              "insert_create plugin_id=limiter "
                              "l'insère comme maximizer.",
+            "formats": {
+                # Lot wave6 GPU/licences (556) : porte AAX fermée
+                # explicite, jamais un support simulé.
+                "aax": {"supported": False, "promotable": False,
+                        "licensed": False,
+                        "licence_required_fr":
+                            "SDK/licence Avid AAX (Pro Tools "
+                            "propriétaire)",
+                        "note_fr": "Aucun binaire .aax chargé ni "
+                                   "exécuté ; non promu sans "
+                                   "preuve de licence et "
+                                   "d'hébergement réel."},
+                "built_in": {"supported": True,
+                             "note_fr": "Plugins SoundCraft "
+                                        "ci-dessous, seuls "
+                                        "insérables via MCP."},
+                "declarative": {"supported": True,
+                                "note_fr": "Hôte déclaratif "
+                                           "local (plugin_list), "
+                                           "aucun code tiers."}},
             "note_fr": "Plugins built-in SoundCraft (EQ, dynamics, "
                        "reverb, delay, modulation, harmonic, pitch, "
                        "instruments). Insérer via audio_session_update "
-                       "op insert_create, régler via insert_update."}
+                       "op insert_create, régler via insert_update. "
+                       "AAX (556) non supporté : licence Avid "
+                       "requise, voir formats.aax."}
 
 
 def _commands_cached(bundle: Path) -> list:

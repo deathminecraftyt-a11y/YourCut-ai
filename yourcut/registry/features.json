@@ -11740,7 +11740,7 @@
       "proof": {
         "date": "2026-12-28",
         "test": "node --test yourcut/web/tests/test_pwa_write.mjs",
-        "resultat": "4/4 OK parcours AMV simulé (approbations, import, plan, timeline, job) + analyse rythme 120 BPM ; preuve appareil appairé Solarus et MP4 réel encore à faire après déploiement"
+        "resultat": "5/5 OK parcours AMV simulé (approbations, import, plan, timeline, job) + analyse rythme 120 BPM + régression sécurité 2026-12-28 : effect_add/transition_set/text_update/captions_update/color_update refusent plan_operations_mismatch si paramètres ≠ plan approuvé, plan exact appliqué ; preuve appareil appairé Solarus et MP4 réel navigateur encore à faire après déploiement"
       },
       "licence_provenance": "Code propre YourCut (licence YourCut AI by Quantum), aucun code tiers, aucune librairie externe ; MediaRecorder/WebAudio/IndexedDB natifs navigateur",
       "export": [

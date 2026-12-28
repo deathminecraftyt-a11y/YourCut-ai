@@ -969,7 +969,7 @@ class TestEditeurSeptModes(unittest.TestCase):
         self.assertIn('"core.js"', self.sw)
         self.assertIn('"editor.js"', self.sw)
         self.assertNotIn("yourcut-web-v19", self.sw)
-        self.assertIn("yourcut-web-v21", self.sw)
+        self.assertIn("yourcut-web-v22", self.sw)
         self.assertIn("core\\.js|pwa-write\\.js|app\\.js|editor\\.js", self.sw)
 
     def test_lot3_capcut_motion_ui(self):

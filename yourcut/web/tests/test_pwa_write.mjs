@@ -194,6 +194,105 @@ test("refus honnêtes : révision, hash, plan invalide, inconnu", async () => {
   }, {}), (err) => err.code === "asset_not_found");
 });
 
+test("approbation plan : paramètres ≠ plan refusés (5 outils)", async () => {
+  const { store } = makeStore();
+  const project = await approved(store, "project_create", {
+    name: "AMV sécurité", width: 1080, height: 1920,
+    expected_revision: 0, idempotency_key: "c-sec",
+  });
+  const pid = project.project_id;
+  store.registerDeposit({ asset_id: "asset_v1", kind: "video",
+    sha256: "a".repeat(64), name: "v1.mp4", mime: "video/mp4",
+    size: 10, duration_ms: 8000, width: 1080, height: 1920 });
+  await approved(store, "asset_import", {
+    project_id: pid, expected_revision: 1,
+    idempotency_key: "import-sec",
+    assets: [{ asset_id: "asset_v1", kind: "video",
+      sha256: "a".repeat(64) }],
+  });
+  let revision = 1;
+  async function applyPlan(operations, key) {
+    const plan = await store.execute("plan_preview", {
+      project_id: pid, expected_revision: revision, operations,
+    }, {});
+    assert.equal(store.decide(plan.plan_id, true), true);
+    const applied = await store.execute("timeline_apply_operations", {
+      project_id: pid, operations, plan_id: plan.plan_id,
+      plan_hash: plan.plan_hash, expected_revision: revision,
+      idempotency_key: key,
+    }, {});
+    revision = applied.revision;
+  }
+  await applyPlan([
+    { op: "clip.add", params: { clip_id: "c1", asset_id: "asset_v1",
+      track_id: "V1", start_ms: 0, duration_ms: 4000,
+      source_in_ms: 0 } },
+    { op: "clip.add", params: { clip_id: "c2", asset_id: "asset_v1",
+      track_id: "V1", start_ms: 4000, duration_ms: 4000,
+      source_in_ms: 4000 } },
+  ], "clips-sec");
+
+  const cases = [
+    { action: "effect_add",
+      op: { op: "effect.add", params: { effect_id: "fx1",
+        clip_id: "c1", effect_kind: "flash", intensity: 0.7 } },
+      exact: { effect_id: "fx1", clip_id: "c1",
+        effect_kind: "flash", intensity: 0.7 },
+      altered: { intensity: 0.1 } },
+    { action: "transition_set",
+      op: { op: "transition.set", params: { transition_id: "tr1",
+        clip_id: "c1", next_clip_id: "c2",
+        transition_kind: "slide", duration_ms: 300,
+        direction: "left", color: null } },
+      exact: { transition_id: "tr1", clip_id: "c1",
+        next_clip_id: "c2", transition_kind: "slide",
+        duration_ms: 300, direction: "left", color: null },
+      altered: { duration_ms: 900 } },
+    { action: "text_update",
+      op: { op: "text.set", params: { text_id: "title1",
+        track_id: "V2", start_ms: 0, end_ms: 2000,
+        text: "Nlox Animation", position: "center" } },
+      exact: { action: "set", text_id: "title1", track_id: "V2",
+        start_ms: 0, end_ms: 2000, text: "Nlox Animation",
+        position: "center" },
+      altered: { text: "Autre texte non approuvé" } },
+    { action: "captions_update",
+      op: { op: "caption.set", params: { caption_id: "cap1",
+        start_ms: 0, end_ms: 500, text: "Nlox",
+        style_preset: "shorts-quantum", position: "bottom" } },
+      exact: { action: "set", caption_id: "cap1", start_ms: 0,
+        end_ms: 500, text: "Nlox",
+        style_preset: "shorts-quantum", position: "bottom" },
+      altered: { text: "Sous-titre non approuvé" } },
+    { action: "color_update",
+      op: { op: "color.edit", params: { effect_id: "col1",
+        clip_id: "c1", brightness: 0.1 } },
+      exact: { effect_id: "col1", clip_id: "c1", brightness: 0.1 },
+      altered: { brightness: 0.9 } },
+  ];
+  for (const c of cases) {
+    const plan = await store.execute("plan_preview", {
+      project_id: pid, expected_revision: revision,
+      operations: [c.op],
+    }, {});
+    assert.equal(store.decide(plan.plan_id, true), true);
+    const base = { project_id: pid, plan_id: plan.plan_id,
+      plan_hash: plan.plan_hash, expected_revision: revision };
+    await assert.rejects(store.execute(c.action, {
+      ...base, ...c.exact, ...c.altered,
+      idempotency_key: c.action + "-altered",
+    }, {}), (err) => err.code === "plan_operations_mismatch",
+      c.action);
+    const timeline = await store.execute("timeline_get",
+      { project_id: pid }, {});
+    assert.equal(timeline.revision, revision, c.action);
+    const applied = await store.execute(c.action, {
+      ...base, ...c.exact, idempotency_key: c.action + "-exact",
+    }, {});
+    revision = applied.revision;
+  }
+});
+
 test("analyse rythme : kick synthétique 120 BPM détecté", () => {
   const sampleRate = 8000;
   const samples = new Float32Array(sampleRate * 4);

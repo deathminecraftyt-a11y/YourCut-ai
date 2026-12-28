@@ -861,7 +861,17 @@
               function (k) { delete operations[0].params[k]; });
           }
         }
-        var updated = applyOperations(p, operations);
+        /* Sécurité approbation : l'opération construite depuis les
+           paramètres reçus doit être exactement celle du plan
+           approuvé par l'humain, pour les 5 outils plan comme pour
+           timeline_apply_operations. Sinon refus typé, plan non
+           consommé, rien appliqué. On applique ensuite les
+           opérations du plan lui-même, jamais une variante. */
+        operations = clone(operations);
+        if (canonical(operations) !== canonical(plan.operations)) {
+          throw err("plan_operations_mismatch");
+        }
+        var updated = applyOperations(p, clone(plan.operations));
         consumePlan(plan);
         save();
         return { project_id: p.id, revision: updated.revision,

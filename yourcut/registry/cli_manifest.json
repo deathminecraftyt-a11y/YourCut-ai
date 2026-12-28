@@ -3,9 +3,9 @@
   "generated_from": "yourcut/registry/features.json",
   "updated": "2026-12-28",
   "counts": {
-    "features": 157,
-    "mcp_tools_wired": 52,
-    "cli_commands": 151
+    "features": 158,
+    "mcp_tools_wired": 53,
+    "cli_commands": 152
   },
   "commands": [
     {
@@ -8698,6 +8698,91 @@
       "parameters": [],
       "export": [
         "mp4"
+      ]
+    },
+    {
+      "id": "yc.library.search",
+      "mode": "transverse",
+      "description_fr": "Bibliothèque YourCut unifiée musique/SFX/sound FX/FX visuels/clips via yourcut.stock_search source=library : section publique embarquée (57 entrées catalogue, packs/fichiers CC0/CC BY redistribution autorisée, zips cloud pas encore hébergés) et section privée séparée (1607 entrées packs Drive, licence inconnue, redistribution interdite) exclue par défaut, seulement private=true explicite avec manifeste privé présent sur l'appareil, jamais app publique. CLI yourcut library search/status.",
+      "cli_command": "yourcut stock search --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.stock_search",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "music",
+            "sfx",
+            "sound_fx",
+            "fx",
+            "clip",
+            "voix"
+          ]
+        },
+        {
+          "name": "source",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "library"
+          ]
+        },
+        {
+          "name": "private",
+          "type": "boolean",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "category",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "licence",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "usage_amv",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "orientation",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "vertical",
+            "horizontal"
+          ]
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 10
+        }
+      ],
+      "export": [
+        "json"
       ]
     }
   ]

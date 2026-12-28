@@ -1002,12 +1002,14 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
           "(sons synthétisés sur l'appareil, aucun réseau, "
           "licence local-generated), importables par "
           "stock_import_create source=local_library.", SCOPE_READ,
-          {"query": _p({"type": "string", "minLength": 1,
-                        "maxLength": 200},
-                       "Mots recherchés, ex. « ocean sunset »."),
+          {"query": _p({"type": "string", "maxLength": 200},
+                       "Mots recherchés (vide = parcourir la "
+                       "bibliothèque source=library)."),
            "kind": _p({"type": "string",
                        "enum": ["video", "audio", "image",
-                                "sfx", "ambiance", "music"]},
+                                "sfx", "ambiance", "music",
+                                "musique", "sound_fx", "fx", "clip",
+                                "voix"]},
                       "Type de média cherché ; sfx/ambiance/"
                       "music = bibliothèque de sons locale."),
            "limit": _p({"type": "integer", "minimum": 1, "maximum": 50,
@@ -1020,11 +1022,30 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
                           "Accepter les licences CC BY-SA (partage à "
                           "l'identique). Défaut false."),
            "source": _p({"type": "string",
-                         "enum": ["auto", "local_library"]},
-                        "auto (défaut) ou local_library : banque "
-                        "locale vidéo/image/audio déjà sur "
-                        "l'appareil (1307/1308, wave2-z13), "
-                        "aucun réseau, aucun compte."),
+                         "enum": ["auto", "local_library",
+                                  "library"]},
+                        "auto (défaut), local_library (banque "
+                        "locale appareil), ou library : "
+                        "bibliothèque YourCut unifiée "
+                        "musique/SFX/sound FX/FX/clips "
+                        "(publique par défaut ; private=true = "
+                        "section privée nous seulement, exclue "
+                        "par défaut, jamais app publique)."),
+           "private": _p({"type": "boolean"},
+                         "true = section privée bibliothèque "
+                         "(licence inconnue, redistribution "
+                         "interdite), seulement si le manifeste "
+                         "privé est sur l'appareil. Défaut false : "
+                         "exclue."),
+           "category": _p({"type": "string", "maxLength": 80},
+                          "Filtre catégorie bibliothèque (optionnel)."),
+           "licence": _p({"type": "string", "maxLength": 80},
+                         "Filtre licence, ex. CC0 (optionnel)."),
+           "usage_amv": _p({"type": "string", "maxLength": 80},
+                           "Filtre usage AMV (optionnel)."),
+           "orientation": _p({"type": "string",
+                              "enum": ["vertical", "horizontal"]},
+                             "Orientation clips (optionnel)."),
            "project_id": _p(_ID,
                             "Projet à limiter pour "
                             "source=local_library (optionnel).")},
@@ -4231,6 +4252,19 @@ def _local_bank_search(root, args):
 
 
 def _stock_search(root, args):
+    if args.get("source") == "library" or args.get("private"):
+        from yourcut.library import LibraryError, search_library
+        try:
+            return search_library(
+                args.get("query") or "", kind=args.get("kind"),
+                category=args.get("category"),
+                licence=args.get("licence"),
+                usage_amv=args.get("usage_amv"),
+                orientation=args.get("orientation"),
+                private=bool(args.get("private")),
+                limit=int(args.get("limit") or 20))
+        except LibraryError as exc:
+            raise ExtraToolError(exc.code, exc.message_fr) from None
     if args.get("source") == "local_library" and \
             args["kind"] in ("video", "image", "audio"):
         return _local_bank_search(root, args)

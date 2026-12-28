@@ -58,7 +58,7 @@ VERSION = "0.2.0"
 COMMANDES_RESERVEES = frozenset({
     "tools", "call", "registry", "approve", "catalog", "skill",
     "repl", "session", "community", "account", "import", "music",
-    "scenes", "sources", "stock", "help"})
+    "scenes", "sources", "stock", "library", "help"})
 
 _JOB_TERMINAL = frozenset({"succeeded", "failed", "cancelled"})
 
@@ -971,6 +971,13 @@ def _main(argv: Optional[list[str]] = None) -> int:
     from yourcut.stock_sources.cli import add_arguments as _src_args
     _src_args(sources.add_subparsers(dest="sources_command",
                                      required=True))
+    library = sub.add_parser(
+        "library", help="Bibliothèque unifiée musique/SFX/FX/clips "
+                        "(publique ; --private = section privée nous "
+                        "seulement, exclue par défaut)")
+    from yourcut.library.cli import add_arguments as _lib_args
+    _lib_args(library.add_subparsers(dest="library_command",
+                                     required=True))
     stock = sub.add_parser(
         "stock", help="Stock libre sans clé Openverse/Wikimedia "
                       "(search/import/credits ; Pixabay en pause)")
@@ -1064,6 +1071,15 @@ def _main(argv: Optional[list[str]] = None) -> int:
             args.sources_command,
             **{k: v for k, v in vars(args).items()
                if k not in ("command", "sources_command", "root",
+                            "scope", "json", "wait")})
+        _emit(payload, True)
+        return code
+    if args.command == "library":
+        from yourcut.library.cli import dispatch as _lib_dispatch
+        code, payload = _lib_dispatch(
+            args.library_command,
+            **{k: v for k, v in vars(args).items()
+               if k not in ("command", "library_command", "root",
                             "scope", "json", "wait")})
         _emit(payload, True)
         return code

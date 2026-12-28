@@ -11746,6 +11746,115 @@
       "export": [
         "mp4"
       ]
+    },
+    {
+      "id": "yc.library.search",
+      "mode": "transverse",
+      "description_fr": "Bibliothèque YourCut unifiée musique/SFX/sound FX/FX visuels/clips via yourcut.stock_search source=library : section publique embarquée (57 entrées catalogue, packs/fichiers CC0/CC BY redistribution autorisée, zips cloud pas encore hébergés) et section privée séparée (1607 entrées packs Drive, licence inconnue, redistribution interdite) exclue par défaut, seulement private=true explicite avec manifeste privé présent sur l'appareil, jamais app publique. CLI yourcut library search/status.",
+      "code_paths": [
+        "yourcut/library/catalogue.py",
+        "yourcut/library/cli.py",
+        "yourcut/library/public_catalogue.json",
+        "yourcut/library/tests/test_library.py",
+        "yourcut/mcp/extra_tools.py",
+        "yourcut/cli/main.py"
+      ],
+      "parameters_scope": "mcp_tool.sous_ensemble",
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description_fr": "Mots recherchés",
+          "default": null
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "required": true,
+          "description_fr": "music|musique|sfx|sound_fx|fx|clip|voix",
+          "default": null,
+          "values": [
+            "music",
+            "sfx",
+            "sound_fx",
+            "fx",
+            "clip",
+            "voix"
+          ]
+        },
+        {
+          "name": "source",
+          "type": "string",
+          "required": false,
+          "description_fr": "library = bibliothèque unifiée",
+          "default": null,
+          "values": [
+            "library"
+          ]
+        },
+        {
+          "name": "private",
+          "type": "boolean",
+          "required": false,
+          "description_fr": "true = section privée nous seulement, exclue par défaut",
+          "default": null
+        },
+        {
+          "name": "category",
+          "type": "string",
+          "required": false,
+          "description_fr": "Filtre catégorie",
+          "default": null
+        },
+        {
+          "name": "licence",
+          "type": "string",
+          "required": false,
+          "description_fr": "Filtre licence",
+          "default": null
+        },
+        {
+          "name": "usage_amv",
+          "type": "string",
+          "required": false,
+          "description_fr": "Filtre usage AMV",
+          "default": null
+        },
+        {
+          "name": "orientation",
+          "type": "string",
+          "required": false,
+          "description_fr": "vertical|horizontal",
+          "default": null,
+          "values": [
+            "vertical",
+            "horizontal"
+          ]
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description_fr": "Nombre de résultats",
+          "default": 10
+        }
+      ],
+      "cli_command": "yourcut stock search --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.stock_search",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-28",
+        "test": "python3 -m unittest yourcut.library.tests.test_library + appel MCP réel yourcut.stock_search source=library",
+        "resultat": "5/5 tests OK ; appel réel public wallpaper total 1, clips total 6, voix publique total 0, privé explicite livai total 4 et SFX privés total 734 ; cloud zips pas encore hébergés"
+      },
+      "licence_provenance": "Catalogue public Solarus : CC0/domaine public/CC BY avec attribution, redistribution autorisée. Section privée : licence inconnue/non vérifiée, redistribution interdite, manifeste jamais embarqué dans le dépôt/app publique.",
+      "export": [
+        "json"
+      ]
     }
   ]
 }

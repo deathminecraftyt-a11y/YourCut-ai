@@ -53,7 +53,7 @@ class RegistryCoherenceTest(unittest.TestCase):
         ids = [f["id"] for f in self.features]
         self.assertEqual(len(ids), len(set(ids)),
                          "ids dupliqués au registre")
-        self.assertEqual(len(ids), 157)  # wave6 intégration 18 lots (2026-12-28)
+        self.assertEqual(len(ids), 158)  # wave6 intégration 18 lots (2026-12-28)
 
     def test_champs_obligatoires_et_statuts(self):
         for f in self.features:
@@ -119,7 +119,7 @@ class RegistryCoherenceTest(unittest.TestCase):
             "yourcut.scene3d_render_create",
             # Lot wave2-z07 : fallback procédural 330/331/332/343
             # prouvé via template_render_create existant.
-            "yourcut.template_render_create",
+            "yourcut.template_render_create", "yourcut.stock_search",
             "yourcut.plugin_list",
             # Intégration wave2 (2026-12-27) : outils existants
             # prouvés par les lots x01-x16/y/z et les registres
@@ -406,9 +406,9 @@ class RegistryCoherenceTest(unittest.TestCase):
             (REPO / "yourcut" / "registry"
              / "cli_manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifeste, construire())
-        self.assertEqual(manifeste["counts"]["features"], 157)
+        self.assertEqual(manifeste["counts"]["features"], 158)
         self.assertEqual(manifeste["counts"]["mcp_tools_wired"],
-                         52)  # 48 wave5 + 4 wave6 (audiosep,
+                         53)  # 48 wave5 + 4 wave6 (audiosep,
         # publication, reserve, transcription)
 
     def test_licences_documentees(self):

@@ -1,11 +1,11 @@
 {
   "schema": "yourcut.cli-manifest/1",
   "generated_from": "yourcut/registry/features.json",
-  "updated": "2026-12-27",
+  "updated": "2026-12-28",
   "counts": {
-    "features": 139,
-    "mcp_tools_wired": 48,
-    "cli_commands": 134
+    "features": 156,
+    "mcp_tools_wired": 52,
+    "cli_commands": 151
   },
   "commands": [
     {
@@ -1136,7 +1136,11 @@
             "project_migrate",
             "project_transfer",
             "collect_dependencies",
-            "aaf_conform"
+            "aaf_conform",
+            "voice_provider_package",
+            "publish_service_package",
+            "publish_automation",
+            "cloud_folder_sync"
           ]
         },
         {
@@ -1342,6 +1346,30 @@
             "export",
             "import"
           ]
+        },
+        {
+          "name": "integration_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "entries",
+          "type": "array",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "horizon_days",
+          "type": "integer",
+          "required": false,
+          "default": 14
         },
         {
           "name": "folder",
@@ -1961,7 +1989,11 @@
             "project_migrate",
             "project_transfer",
             "collect_dependencies",
-            "aaf_conform"
+            "aaf_conform",
+            "voice_provider_package",
+            "publish_service_package",
+            "publish_automation",
+            "cloud_folder_sync"
           ]
         }
       ],
@@ -2222,7 +2254,13 @@
             "dcp_local",
             "imf_local",
             "blender_local",
-            "after_effects"
+            "after_effects",
+            "audition",
+            "media_encoder",
+            "fusion",
+            "fairlight",
+            "pro_tools",
+            "logic_pro"
           ]
         }
       ],
@@ -3297,7 +3335,8 @@
             "workflow",
             "macro",
             "rule",
-            "recipe"
+            "recipe",
+            "python"
           ]
         },
         {
@@ -3557,7 +3596,7 @@
     {
       "id": "yc.wave2.y02.fallback_local",
       "mode": "montage",
-      "description_fr": "Lot wave2-y02 (2026-12-27), IDs matrice 500<=id<900 statut moteur_separe/materiel_cloud_licence, fallback local réel via yourcut.publish_metadata_generate existant (0 nouvel outil, aucun cloud/compte/matériel/modèle) : 594 vidéo depuis texte, 600 image depuis texte et 601 animation procéduraux déterministes seedés par le texte (PIL+ffmpeg), 595 vidéo depuis image Ken Burns zoompan, 596 vidéo depuis vidéo variante stylisée eq/hue/unsharp écart pixel mesuré, 597 séquence complémentaire B-roll procédural aux couleurs moyennes mesurées de la source, 598 extension ping-pong jusqu'à duration_s mesurée > source, 647 restauration pipeline ffmpeg hqdn3d fort/deflicker/eq bruit temporel mesuré en baisse, 648 colorisation LUT locale luma->palette saturation mesurée ; artefacts publiés dans le bundle (hash relu) + rapport JSON. Bloqué honnête : 609 synchronisation labiale refus typé separate_engine_unavailable avant approbation (aucun modèle visage local), aucun artefact. Limites : non-IA étiqueté, texte non interprété sémantiquement, colorisation non sémantique, extension par répétition ping-pong ; promotable_fallback_local=true, matrix_promotable=false (pas de promotion matrice comme moteur IA/cloud/matériel) ; non testé tablette.",
+      "description_fr": "Lot wave2-y02 (2026-12-27), IDs matrice 500<=id<900 statut moteur_separe/materiel_cloud_licence, fallback local réel via yourcut.publish_metadata_generate existant (0 nouvel outil, aucun cloud/compte/matériel/modèle) : 594 vidéo depuis texte, 600 image depuis texte et 601 animation procéduraux déterministes seedés par le texte (PIL+ffmpeg), 595 vidéo depuis image Ken Burns zoompan, 596 vidéo depuis vidéo variante stylisée eq/hue/unsharp écart pixel mesuré, 597 séquence complémentaire B-roll procédural aux couleurs moyennes mesurées de la source, 598 extension ping-pong jusqu'à duration_s mesurée > source, 647 restauration pipeline ffmpeg hqdn3d fort/deflicker/eq bruit temporel mesuré en baisse, 648 colorisation LUT locale luma->palette saturation mesurée ; artefacts publiés dans le bundle (hash relu) + rapport JSON. Bloqué honnête : 609 synchronisation labiale refus typé separate_engine_unavailable avant approbation (aucun modèle visage local), aucun artefact. Limites : non-IA étiqueté, texte interprété seulement par mots-clés FR/EN bornés (12 éléments, aucun contenu sémantique hors vocabulaire), colorisation non sémantique, extension par répétition ping-pong ; promotable_fallback_local=true ; wave6 GENERATION (2026-12-27) promeut bornés 594/595/596/597/598/600/601 (matrix_promotable=true, libellé génération locale procédurale pas IA cloud, voir yc.wave6.generation), 647/648 restent matrix_promotable=false ; non testé tablette.",
       "cli_command": "yourcut publish metadata_generate --args '{}'",
       "cli_status": "branchee_generee",
       "mcp_tool": "yourcut.publish_metadata_generate",
@@ -3578,6 +3617,7 @@
           "default": null,
           "values": [
             "youtube",
+            "youtube_shorts",
             "tiktok",
             "instagram",
             "instagram_reels",
@@ -3646,7 +3686,13 @@
             "actions_activity_local",
             "generative_fill_local",
             "audio_separate_sources",
-            "agent_captions_plan"
+            "agent_captions_plan",
+            "agent_director_run",
+            "agent_editor_run",
+            "agent_colorist_run",
+            "agent_sound_design_run",
+            "agent_verification_run",
+            "agents_orchestrate_run"
           ]
         },
         {
@@ -3717,6 +3763,7 @@
           "default": null,
           "values": [
             "youtube",
+            "youtube_shorts",
             "tiktok",
             "instagram",
             "instagram_reels",
@@ -3785,7 +3832,13 @@
             "actions_activity_local",
             "generative_fill_local",
             "audio_separate_sources",
-            "agent_captions_plan"
+            "agent_captions_plan",
+            "agent_director_run",
+            "agent_editor_run",
+            "agent_colorist_run",
+            "agent_sound_design_run",
+            "agent_verification_run",
+            "agents_orchestrate_run"
           ]
         },
         {
@@ -7264,7 +7317,7 @@
     {
       "id": "yc.wave5-access1071.securite_accessibilite",
       "mode": "montage",
-      "description_fr": "Lot wave5 access1071 (2026-12-27, base ba6b064, IDs 1071-1084, 0 nouvel outil, 167 inchangé) : politique fallback A/B NON choisie, gain compté +0 par défaut sûr, aucun ID promu dans la matrice, statuts inchangés. Nouveau : 1071 gestion des secrets par références seulement via mode_set ui secret_reference_set/list/rotate/revoke (vault://, env:NOM, keyring:// ; valeur brute refusée, rotation versionnée, révocation définitive, audit chaîné ; aucun vault/keyring OS contacté, aucune valeur stockée) ; 1076/1077 contrôle et expiration des liens partagés locaux via share_link_list étendu (statut active/expired/revoked + remaining_seconds mesurés, verdict jeton allowed/reason/role, hash seul comparé en temps constant ; public_url=null, sent=false, aucun serveur de partage) ; 1080 registre de droits par asset via asset_rights_set/check (licences own/cc0/cc-by/cc-by-sa/cc-by-nc/cc-by-nc-sa/royalty_free/editorial_only/unknown, attribution générée, droits inconnus refusés par défaut, aucun avis juridique) ; 1083 contraste élevé via contrast_check (ratios WCAG AA/AAA mesurés par paire) + high_contrast_set persisté, palette >= 7:1, CSS prefers-contrast/forced-colors/data-contrast=high ; 1084 taille de texte via text_scale_set persisté 0,85..2,0 (base 16px, variable CSS --yc-text-scale, choix web mémorisé). Re-prouvé par appel MCP réel + mesure : 1072 exécutable MZ déguisé .mp4 refusé, 1073 extension .mp4 contenu texte refusé, 1074 import PNG vérifié hash sha256, 1075 isolation (asset absent de l'autre projet), 1078 octroi révoqué refusé, 1079 média privé owner_only sans URL, 1081 audit clavier tabindex positif détecté, 1082 audit lecteur d'écran mesuré sur le vrai yourcut/web/index.html (113 contrôles, 0 sans nom accessible selon aria-label/label for/label englobant, boutons/liens supposés textuels ; real_screen_reader_tested=false). Limites : aucun navigateur/appareil/lecteur d'écran réel, aucun vault ni lien public ; non testé tablette, production MCP mirror non déployée.",
+      "description_fr": "Lot wave6 ACCESS (2026-12-27, base 9076156 parité 1189/1323, IDs 1071, 1076, 1077, 1080, 1082, 1083, 1084, 0 nouvel outil, 169 inchangé, registre 139 inchangé) : promotions bornées +7 (1189 -> 1196/1323, réserve 11, borne 1185), libellé-limite exact dans chaque ligne de matrice, prouvées par appel MCP réel + mesure (test_lot_wave6_access 6/6 + wave5 8/8 rejoué). Wave5 avait codé/prouvé ces IDs comptés +0 (A/B non choisie) ; wave6 ferme les trous mesurables : 1071 secrets par références seulement (vault://, env:NOM, keyring://) + secret_reference_check présence sans lire/renvoyer la valeur (env nom seul testé, vault/keyring non contactés present=null), contrebande de valeur en segment de chemin refusée, valeur en clair refusée dans attribution/source/étiquette de lien, scan du stockage sans sentinelle ; 1076/1077 liens partagés locaux (compteurs active/expired/revoked mesurés, verdict jeton hash temps constant, expiré/révoqué/autre projet refusés, durée 1..365 validée serveur, 0/366 refusés, public_url=null, sent=false, aucun serveur de liens) ; 1080 droits par asset + asset_rights_export_check (verdict d'export groupé, manifeste d'attributions, inconnu/non-commercial bloque l'export commercial, aucun avis juridique, verdict non branché dans render_create) ; 1082 screen_reader_audit_web audit structurel mesuré du vrai yourcut/web/index.html, noms accessibles calculés sans texte supposé (115/115 nommés, lang fr, skip link, landmarks, aria-live, 0 id dupliqué/tabindex positif ; aucun lecteur d'écran réel, contrôles JS dynamiques non audités) ; 1083 contraste WCAG mesuré, palette relue dans le vrai styles.css :root[data-contrast=high] (5 paires, min >= 7:1 AAA), CSS prefers-contrast/forced-colors, contrôle web contraste élevé aria-pressed mémorisé ; 1084 taille de texte 0,85..2,0 persistée MCP + contrôle web étiqueté 85..200 % mémorisé (--yc-text-scale). Limites : aucun vault/keyring OS contacté, aucun lien public, aucun navigateur/tablette/lecteur d'écran réel ; production MCP mirror non déployée.",
       "cli_command": "yourcut mode set --args '{}'",
       "cli_status": "branchee_generee",
       "mcp_tool": "yourcut.mode_set",
@@ -7275,12 +7328,6 @@
         {
           "name": "ui",
           "type": "object",
-          "required": false,
-          "default": null
-        },
-        {
-          "name": "now_epoch",
-          "type": "integer",
           "required": false,
           "default": null
         },
@@ -7459,6 +7506,1183 @@
           "backup blobs contenu"
         ],
         "note_fr": "Exports confinés au bundle, aucun envoi externe."
+      }
+    },
+    {
+      "id": "yc.wave6-reserve.73_344_352_353_354_355",
+      "mode": "animation",
+      "description_fr": "Lot wave6-reserve (2026-12-28, base 9076156, worktree wave6-reserve, non poussé, IDs 73, 344, 352, 353, 354, 355, 0 nouvel outil, 169 inchangés) : levée de réserve NOT_WIRED, parité inchangée 1189/1323, réserve 11 -> 5 (restent 41, 44, 45, 46, 203), borne extrême 1178 -> 1184, registre 139 -> 140. 73 détection automatique des fichiers par le contenu : dépôt local confiné sans kind déclaré, extensions trompeuses (MP4/.txt, WAV/.png, PNG/.wav, GIF/.mp4) détectées kind/format par ffprobe, relues via yourcut.asset_deposit_list, importées via yourcut.asset_import approuvé et confirmées par yourcut.asset_probe mesuré ; faux .mp4 texte refusé unsupported_type ; limite : le dépôt reste le geste utilisateur local confiné, jamais un chemin arbitraire donné à l'IA. 344 images clés via yourcut.keyframe_set (plan approuvé) : pose/upsert relu dans le bundle, x/scale/rotation/opacity combinées rendues ensemble via yourcut.render_create, refus typés dès la pose (intensity/gain_db non rendus, valeurs hors bornes). 352 animation de position x 0->0,25 y 0->0,125 centroïde mesuré ; 353 animation de rotation 0->90 degrés marqueur haut-centre -> droite-centre ; 354 animation d'échelle scale 0,5->1,5 aire blanche mesurée ; 355 animation d'opacité 0,2->1,0 canal rouge mesuré sur fond noir. Limites : harnais local ffmpeg 160x160, non testé tablette/appareil réel, production MCP Quantum mirror non déployée.",
+      "cli_command": "yourcut keyframe set --args '{}'",
+      "cli_status": "branchee_existante",
+      "mcp_tool": "yourcut.keyframe_set",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "effect_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "clip_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "property",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "x",
+            "y",
+            "rotation",
+            "scale",
+            "opacity",
+            "color",
+            "mask"
+          ]
+        },
+        {
+          "name": "at_ms",
+          "type": "integer",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "value",
+          "type": "number|string|array|object",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "interpolation",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "linear",
+            "hold",
+            "bezier",
+            "ease_in",
+            "ease_out",
+            "ease_in_out"
+          ]
+        }
+      ],
+      "export": [
+        "mp4 (rendu local)",
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave6-restauration.non_ia_330_648",
+      "mode": "vfx",
+      "description_fr": "Lot wave6 restauration (2026-12-27, base 9076156, IDs 330,331,332,343,643,645,647,648, 0 nouvel outil, 169 inchangé) : production.restauration_execute sur yourcut.media_organize existant exécute pour de vrai en NON-IA honnête (ai_used=false partout, aucun modèle IA) via ffmpeg delogo/overlay/lanczos/tmix+hqdn3d + stdlib (palette, projection 3D), fichier confiné au bundle + mesures pixels décodés avant/après dans production.restauration_result. 330 scene_element_replace (zone effacée delogo + élément fourni en overlay), 331 object_remove (zone rectangulaire effacée par interpolation des bords), 332 object_insert (élément fourni composite + ombre, non génératif), 343 animation_3d (primitives cube/pyramide projetées en perspective stdlib, pas Blender/maillage), 645 video_upscale (lanczos classique facteur 1,25-4, pas super-résolution IA), 647 old_video_restore (tmix temporel+hqdn3d+deflicker+eq, fantôme de mouvement possible), 648 colorize_bw (palette gradient-map sur luma, pas colorisation sémantique IA). 643 generative_fill exécuté comme remplissage par interpolation delogo — NON génératif, matrix_promotable=false, NON promu. Promotions matrice bornées +7 (330,331,332,343,645,647,648) avec libellé-limite non-IA dans chaque ligne : 1189 -> 1196/1323, réserve 11, borne 1185. Non testé tablette/appareil réel, production MCP mirror non déployée.",
+      "cli_command": "yourcut media organize --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.media_organize",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "production",
+          "type": "object",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "mp4"
+      ]
+    },
+    {
+      "id": "yc.wave6-vision.vision_624_644",
+      "mode": "vfx",
+      "description_fr": "Lot wave6 VISION (2026-12-27, base 9076156, IDs 624,625,626,627,629,640,641,642,644, 0 nouvel outil, 169 inchangé) : production.vision_execute sur yourcut.media_organize, algorithmes locaux classiques stdlib+ffmpeg (aucun OpenCV présent, aucun modèle IA, model_used=false). Promotions bornées +7 : 624 visages heuristique peau+yeux (boîte synthétique mesurée, négatif 0), 627 objets composantes connexes label objet_non_classe, 629 actions vocabulaire fermé sur trajectoire (translation_droite mesurée), 640 détourage flood-fill fond -> PNG/WebM alpha, 641 rotoscopie masque alpha par frame + polygones éditables, 642 suppression d'objet inpainting classique par interpolation des bords, 644 remplacement de fond détourage+composite. NON promus : 625 reconnaissance des personnes et 626 émotions, refusés typés engine_unavailable avant approbation sans modèle réel (matrix_promotable=false, statuts moteur_separe inchangés). Limites : fonds unis/contrastés, heuristique visage non validée sur réel, aucune classe sémantique, analyse <=640 px, sortie <=1280 px, <=120 frames ; non testé tablette/appareil réel, production MCP mirror non déployée. Gate uniformité du fond (audit vision, 2026-12-28) : kinds 627/629/640/641/644 mesurent les pixels de bord vs fond médian ; >=85 % dans la tolérance = uni sans avertissement, 55-85 % = résultat + avertissement mesuré background_non_uniform + matrix_promotable=false pour cette exécution, <55 % = refus typé background_non_uniform mesuré sans sortie écrite ; mesure dans measurements.background_uniformity (vidéo : médiane des frames). Parité inchangée 1196/1323, registre 140, outils 169 inchangés.",
+      "cli_command": "yourcut media organize --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.media_organize",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "production",
+          "type": "object",
+          "required": true,
+          "default": null,
+          "values": [
+            "detect_faces",
+            "people_recognize",
+            "emotion_detect",
+            "detect_objects",
+            "detect_actions",
+            "background_remove",
+            "rotoscope",
+            "object_remove",
+            "background_replace"
+          ]
+        }
+      ],
+      "export": [
+        "png",
+        "webm alpha",
+        "mp4"
+      ]
+    },
+    {
+      "id": "yc.wave6.agents659_665",
+      "mode": "montage",
+      "description_fr": "Lot wave6 agents (2026-12-27, base 9076156 wave5 intégration, copie isolée wave6-agents, NON poussé, IDs 659,660,661,662,664,665, 0 nouvel outil, 169 inchangé) : agents locaux déterministes non-LLM EXÉCUTÉS après approbation signée via yourcut.publish_metadata_generate ai_operation, résultat persisté dans le bundle + mesures relues. 659 agent_director_run découpage 3 actes (15/70/15) clips scindés agent_act timeline persistée + storyboard JSON ; 660 agent_editor_run silences ffmpeg mesurés retirés timeline contiguë ; 661 agent_colorist_run moyenne RGB mesurée, gains balance des blancs, image corrigée remesurée + effet color persisté ; 662 agent_sound_design_run RMS/crête mesurés, gain vers -18 dBFS, SFX riser synthétisé local, mix WAV ducké remesuré + piste SFX asset publié ; 664 agent_verification_run contrôles exécutés (hash assets relus, chevauchements/trous, captions, références effets) verdict + rapport artefact, aucune correction ; 665 agents_orchestrate_run agent_tasks rôles fermés triés topologiquement puis exécutés séquentiellement (défaut agent_approval_mode=single : une approbation pour la liste exacte figée ; option per_task 2026-12-28 : approved_agent_task_ids sélection exacte par tâche couverte par l'approbation signée, tâches non approuvées non exécutées skipped_not_approved, dépendance non approuvée/sélection absente/vide/dupliquée/inconnue refusées avant approbation, pas de pause humaine au milieu d'un appel), vérification incluse/signalée selon les tâches exécutées, rôle captions 663 refusé avant approbation (moteur séparé hors lot). Amélioration bornée 2026-12-28 : parité inchangée 1195/1323, réserve 11, borne 1184, registre 140, 0 nouvel outil (169). Matrice 1189 -> 1195/1323 (+6 bornés agent local déterministe, pas de LLM/cloud), réserve 11, borne 1184, registre 140. Non testé tablette/appareil réel ; production MCP mirror non déployée.",
+      "cli_command": "yourcut publish metadata_generate --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.publish_metadata_generate",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "ai_operation",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "agent_director_run",
+            "agent_editor_run",
+            "agent_colorist_run",
+            "agent_sound_design_run",
+            "agent_verification_run",
+            "agents_orchestrate_run"
+          ]
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "agent_tasks",
+          "type": "array",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "platform",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "youtube",
+            "tiktok",
+            "instagram",
+            "instagram_reels",
+            "facebook",
+            "facebook_reels",
+            "x",
+            "linkedin",
+            "vimeo",
+            "twitch",
+            "other"
+          ]
+        },
+        {
+          "name": "agent_approval_mode",
+          "type": "string",
+          "required": false,
+          "default": "single",
+          "values": [
+            "single",
+            "per_task"
+          ]
+        },
+        {
+          "name": "approved_agent_task_ids",
+          "type": "array",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": {
+        "formats": [
+          "storyboard/rapports JSON agents",
+          "image corrigée PNG",
+          "mix et SFX WAV",
+          "timelines variantes persistées bundle"
+        ],
+        "note_fr": "Exports confinés au bundle, aucun envoi externe, aucune publication."
+      }
+    },
+    {
+      "id": "yc.wave6.audiosep532_536_653",
+      "mode": "sound",
+      "description_fr": "Lot wave6 AUDIO-SEP (2026-12-27, base 9076156, IDs 532,533,534,535,536,653, 0 nouvel outil, 169 inchangé) : séparation locale réelle DSP non-IA via separation_task de yourcut.audio_dialogue_restore_create existant — masque de Wiener mid/side (voix centrée/musique large, stem musique = mix-voix, reconstruction exacte) pour 532 separate_voice_music, 534 extract_voice, 535 extract_music, 653 separate_sources (centre/latéral/harmonique/percussif) ; HPSS médian + bandes spectrales étiquetées pour 533 separate_instruments (graves/bas-medium/aigus harmoniques + percussif, aucune reconnaissance d'instrument) et 536 extract_sfx (percussif expérimental). Stems WAV publiés dans exports/ avec mesures centre/reconstruction/corrélation, mono refusé stereo_required avant approbation pour les tâches centre, speaker_identify 560 reste refus moteur séparé. Promotions bornées +6 moteur_separe -> disponible_prouvee_ia sur SDR/corrélation contre vérité terrain synthétique (voix 1,7->11,4 dB corr 0,966 ; musique 1,2->12,6 corr 0,974 ; instruments gains +10,3 à +18,6 dB ; sfx -15,6->-0,4 gain +15,2 ; centre 653 idem voix). Limites : pas un moteur IA type Demucs, voix supposée centrée/musique large, qualité musique commerciale réelle et tablette non testées. Matrice 1189 -> 1195/1323, réserve 11, borne 1184, registre 140. Production MCP mirror non déployée. Amélioration bornée (2026-12-28) : register_stems_as_timeline_assets=true (défaut false, séparation seulement, refus invalid_argument avant approbation avec restore_dialogue) enregistre aussi chaque stem comme asset audio du projet (media/stems/<sha256>.wav, kind audio/audio_only, probe de provenance, révision +1, timeline_asset_id par stem) utilisable sur la timeline via asset_list/plan ; aucun clip posé automatiquement (attached_to_timeline=false), défaut inchangé artefacts exports/ seuls. Matrice parité inchangée 1195/1323, registre 140, 169 outils.",
+      "cli_command": "yourcut audio dialogue_restore_create --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.audio_dialogue_restore_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "separation_task",
+          "type": "string",
+          "required": false,
+          "default": "restore_dialogue",
+          "values": [
+            "restore_dialogue",
+            "separate_voice_music",
+            "separate_instruments",
+            "extract_voice",
+            "extract_music",
+            "extract_sfx",
+            "separate_sources"
+          ]
+        },
+        {
+          "name": "separation_strength",
+          "type": "number",
+          "required": false,
+          "default": 1.5
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "register_stems_as_timeline_assets",
+          "type": "boolean",
+          "required": false,
+          "default": false
+        }
+      ],
+      "export": {
+        "formats": [
+          "wav stems 32 kHz (voix/musique/bandes/percussif/centre/latéral/harmonique)"
+        ],
+        "note_fr": "Stems WAV publiés dans exports/ ; optionnellement (register_stems_as_timeline_assets=true) aussi enregistrés comme assets audio timeline du projet sous media/stems/, aucun clip posé automatiquement."
+      }
+    },
+    {
+      "id": "yc.wave6.camera669_679",
+      "mode": "montage",
+      "description_fr": "Lot wave6 CAMERA (2026-12-27, base 9076156 parité 1189/1323, copie isolée, NON poussé, IDs 669,672,673,674,677,678,679, 0 nouvel outil, 169 inchangé) : promotions +7 codee_non_prouvee -> disponible_prouvee_ia bornées simulation étiquetée, via yourcut.thumbnail_generate camera_effect existant, rendu ffmpeg réel publié hash relu + mesure pixel : 669 depth_of_field masque de focus fourni exercé (gauche nette/droite floue mesurées, focus_zone_fraction mesurée sur le masque, ellipse procédurale centre/coin, depth_map_ai=false, pas de carte de profondeur IA) ; 672 anamorphic desqueeze réellement appliqué aux pixels (aspect mesuré sur la sortie), streak horizontal bleu + bokeh ovale simulés par flou anisotrope rgb24 (extension horizontale >> verticale mesurée, bokeh_aspect_ratio), pas un vrai objectif ; 673 shoulder_sim / 674 handheld_sim déplacement du marqueur mesuré au pixel sur GIF (amplitude épaule > main levée, franchissements inverses, overscan anti-bords, real_camera_movement=false) ; 677 digital_zoom perte de résolution effective 75% à zoom 2 mesurée + upscale_factor + netteté mesurée en baisse, aucun détail inventé ; 678 drone_sim pullback mesuré (écart inter-marqueurs rétrécit) + dérive, pas un vrai vol ni parallaxe 3D ; 679 pov_sim panoramique mesuré (centroïde translate à l'opposé de direction) + balancement vertical mesuré, pas une vraie caméra embarquée. Matrice 1189 -> 1196/1323, réserve 11 inchangée, borne 1185, registre 139 -> 140. Non testé tablette/appareil réel, production MCP mirror non déployée.",
+      "cli_command": "yourcut thumbnail generate --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.thumbnail_generate",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "camera_effect",
+          "type": "string",
+          "required": false,
+          "default": "none",
+          "values": [
+            "depth_of_field",
+            "anamorphic",
+            "shoulder_sim",
+            "handheld_sim",
+            "digital_zoom",
+            "drone_sim",
+            "pov_sim"
+          ]
+        },
+        {
+          "name": "mask_asset_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "blur_radius",
+          "type": "number",
+          "required": false,
+          "default": 18
+        },
+        {
+          "name": "desqueeze_factor",
+          "type": "number",
+          "required": false,
+          "default": 1.33,
+          "values": [
+            1.25,
+            1.33,
+            1.5,
+            1.8,
+            2.0
+          ]
+        },
+        {
+          "name": "zoom_factor",
+          "type": "number",
+          "required": false,
+          "default": 2.0
+        },
+        {
+          "name": "direction",
+          "type": "string",
+          "required": false,
+          "default": "right",
+          "values": [
+            "right",
+            "left",
+            "up",
+            "down"
+          ]
+        },
+        {
+          "name": "format",
+          "type": "string",
+          "required": false,
+          "default": "png",
+          "values": [
+            "png",
+            "jpeg",
+            "gif"
+          ]
+        },
+        {
+          "name": "width",
+          "type": "integer",
+          "required": false,
+          "default": 320
+        },
+        {
+          "name": "duration_ms",
+          "type": "integer",
+          "required": false,
+          "default": 2000
+        },
+        {
+          "name": "fps",
+          "type": "integer",
+          "required": false,
+          "default": 12
+        }
+      ],
+      "export": {
+        "formats": [
+          "png",
+          "jpeg",
+          "gif"
+        ],
+        "note_fr": "Artefact publié dans le bundle exports/ avec sha256, aucun envoi externe."
+      }
+    },
+    {
+      "id": "yc.wave6.compat_1097_1108",
+      "mode": "transverse",
+      "description_fr": "Lot wave6 COMPAT IDs 1097,1098,1099,1100,1105,1106,1108 via l'outil existant yourcut.system_capability_list (0 nouvel outil, 169 inchangé) : détection lecture seule comptée sans nom/série (entrées, écrans, montage réel, GPU AMD /sys 0x1002 + micro-encodages VAAPI/AMF), mappings bornés whitelistés stylet pression/tilt/trait (1097), surface jog/shuttle/boutons (1098), clavier de montage conflits+dispatch (1099), plan moniteurs (1100), classification chemins réseau/NAS sans connexion ni identifiant échoé + simulation confinée mesurée atomique/hash/verrou/reprise (1105/1106), classification vendeurs GPU (1108). Statut honnête codee_non_prouvee, gain parité +0 : aucun appareil, disque réseau/NAS ni GPU AMD réel prouvé sur cette machine, promotable=false pour les 7 IDs ; promotable ne devient vrai que sur mesure réelle (montage réseau sondé OK, AMD détecté + encodeur OK).",
+      "cli_command": "yourcut system capability_list --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.system_capability_list",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_non_prouvee",
+      "parameters": [
+        {
+          "name": "include_compat_wave6",
+          "type": "boolean",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "compat_wave6_input",
+          "type": "object",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "json rapport compatibilité wave6"
+      ]
+    },
+    {
+      "id": "yc.wave6.devicecompat_1089_1104",
+      "mode": "transverse",
+      "description_fr": "Lot wave6 DEVICE-COMPAT (2026-12-27, base 9076156, NON poussé, IDs 1089, 1090, 1092, 1093, 1094, 1095, 1096, 1101, 1102, 1103, 1104, 0 nouvel outil, 169 inchangé) via yourcut.system_capability_list include_device_compat_wave6 : détection hôte réelle (Linux x86_64 Python 3.12.3 au moment de la preuve), packaging relu (Windows WiX MajorUpgrade MSI non signé sans Authenticode, macOS DMG arm64/x86_64 non signé sans codesign/notarisation, Android minSdk 24 targetSdk 35 permission INTERNET seule sans CAMERA/RECORD_AUDIO), PWA mesurée (standalone, icônes 192/512 et Apple 180 px relues dans les PNG, breakpoints 600/840/1150, cibles >=48px, 4 handlers Pointer Events, wheel/contextmenu/touchstart 0 mesurés, getUserMedia absent), nœuds matériels de cette machine comptés en lecture seule (vidéo/PCM/contrôle/entrée/média/cartes audio = 0, sans nom/chemin/série, OBS présent sans GetInputList), profil d'écran déclaré borné classé (768x1024 coarse -> medium/touch/portrait, 1920x1080 fine -> desktop/mouse_or_pen). Gain +0 documenté : aucun appareil réel Windows/macOS/Android/iPad/tablette/tactile/souris/carte/caméra/micro/interface testé, promotable=false et real_device_tested=false pour les 11 IDs, statuts codee_non_prouvee inchangés, matrice 1189/1323 inchangée réserve 11 borne 1178, registre 139 -> 140.",
+      "cli_command": "yourcut system capability_list --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.system_capability_list",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_non_prouvee",
+      "parameters": [
+        {
+          "name": "include_device_compat_wave6",
+          "type": "boolean",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "device_compat_input",
+          "type": "object",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "json rapport compatibilité appareils"
+      ]
+    },
+    {
+      "id": "yc.wave6.generation",
+      "mode": "montage",
+      "description_fr": "Lot wave6 GENERATION (2026-12-27, feu vert 0d835e0, base 9076156 parité 1189/1323), IDs 594, 595, 596, 597, 598, 600, 601, 609, via yourcut.publish_metadata_generate existant (0 nouvel outil, 169 outils, aucune IA cloud, aucun modèle, aucun compte) : génération locale procédurale réelle renforcée — 594 vidéo depuis texte, 600 image depuis texte et 601 animation GIF : scène interprétée par mots-clés FR/EN du texte (soleil, lune, étoiles, mer, montagne, forêt, ville, pluie, neige, feu, coeur, désert) dessinée reconnaissable et animée, éléments reconnus + mouvement frame-à-frame mesurés, formes abstraites seedées si aucun mot-clé ; 595 vidéo depuis image Ken Burns zoom+pan mouvement mesuré ; 596 vidéo depuis vidéo variante stylisée eq/hue/unsharp écart pixel mesuré ; 597 séquence complémentaire B-roll procédural à la palette dominante mesurée (quantize 5 couleurs) de la source, distance moyenne rapportée ; 598 extension par boucle ping-pong comptée jusqu'à duration_s mesurée > source. Promotion bornée des 7 IDs materiel_cloud_licence -> disponible_prouvee_ia avec libellé-limite exact « génération locale procédurale, pas une IA cloud » dans chaque ligne matrice (parité 1189 -> 1196/1323, réserve 11, borne extrême 1185) ; matrix_promotable=true pour ces 7 seuls, 647/648 inchangés. Bloqué honnête : 609 synchronisation labiale refus typé separate_engine_unavailable avant approbation (aucun modèle visage local, aucune sync labiale réelle), non promu, aucun artefact. Limites : vocabulaire d'éléments borné (12 éléments, 112 mots-clés FR/EN après correction vocabulaire vague 6 : ligatures œ/æ normalisées, négations immédiates sans/no/pas de respectées, dérivés neigeux/montagneux/forestier/enneigée/cities/beaches/crépuscule reconnus), aucun photoréalisme, aucun contenu sémantique hors mots-clés FR/EN bornés, extension par répétition ping-pong ; non testé tablette/appareil réel, production MCP mirror non déployée.",
+      "cli_command": "yourcut publish metadata_generate --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.publish_metadata_generate",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "platform",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "youtube",
+            "youtube_shorts",
+            "tiktok",
+            "instagram",
+            "instagram_reels",
+            "facebook",
+            "facebook_reels",
+            "x",
+            "linkedin",
+            "vimeo",
+            "twitch",
+            "other"
+          ]
+        },
+        {
+          "name": "ai_operation",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "voice_translate",
+            "script_generate",
+            "scenario_generate",
+            "storyboard_generate",
+            "edit_from_prompt",
+            "edit_from_script",
+            "motion_detect",
+            "video_search",
+            "audio_search",
+            "media_sort",
+            "video_summarize",
+            "highlights_extract",
+            "shorts_create",
+            "reels_create",
+            "tiktok_create",
+            "face_detect",
+            "people_recognize",
+            "emotion_detect",
+            "objects_detect",
+            "actions_detect",
+            "background_remove",
+            "rotoscope",
+            "object_remove",
+            "generative_fill",
+            "background_replace",
+            "video_upscale",
+            "video_generate_text",
+            "video_generate_image",
+            "video_generate_video",
+            "video_generate_complementary",
+            "video_extend",
+            "image_generate",
+            "animation_generate",
+            "old_video_restore",
+            "colorize_bw",
+            "ai_lipsync_create",
+            "audio_separate_voice_music",
+            "audio_separate_instruments",
+            "audio_extract_voice",
+            "audio_extract_music",
+            "audio_extract_sfx",
+            "speaker_diarize_local",
+            "captions_generate_local",
+            "captions_auto_local",
+            "ai_dubbing_create",
+            "face_candidates_local",
+            "objects_regions_local",
+            "actions_activity_local",
+            "generative_fill_local",
+            "audio_separate_sources",
+            "agent_captions_plan",
+            "agent_director_run",
+            "agent_editor_run",
+            "agent_colorist_run",
+            "agent_sound_design_run",
+            "agent_verification_run",
+            "agents_orchestrate_run"
+          ]
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "duration_s",
+          "type": "number",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "expected_revision",
+          "type": "integer",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "approval_request_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "mp4",
+        "png",
+        "gif",
+        "json rapport"
+      ]
+    },
+    {
+      "id": "yc.wave6.gpu_767_857_859_992_1107_1109_1110_556_802",
+      "mode": "transverse",
+      "description_fr": "Lot wave6 GPU (2026-12-27, base 9076156, IDs 767/857/859/992/1107/1109/1110/556/802, 0 nouvel outil, 169 inchangé) : yourcut.system_capability_list include_gpu_wave6=true exécute la détection réelle des encodeurs matériels ffmpeg de cette machine (catalogue fermé 14 encodeurs nvenc/qsv/videotoolbox/vaapi/amf, chaque listé sondé par micro-encodage réel 3 frames, listé != utilisable), appareils DRM/nvidia-smi/render nodes, surveillance GPU 992 (null honnête sans GPU), repli libx264 mesuré hardware_used=false, verdicts compatibilité NVIDIA 1107 / Intel 1109 / ARM64 1110 par exécution ici seulement. h264_nvenc/h264_qsv/h264_videotoolbox décidés et branchés dans la table fermée engines/ffmpeg après libx264 (sondés avant preference=hardware, refus typé sinon) ; VAAPI/AMF détectés mais non branchés au rendu (hwupload). Rendu GPU 767 = refus typé existant, encodage gpu/hardware 857/859 = refus typé render_create, aucun ID promu sur cette machine sans GPU (x86_64, aucun /dev/dri, nvenc/qsv/vaapi listés mais inutilisables mesurés). Licences : AAX 556 porte fermée explicite (formats.aax supported=false, .aax refusé dans l'hôte déclaratif, licence Avid requise) et Dolby Atmos 802 refus typé source_kind=atmos (licence Dolby + moteur séparé requis, fallback 5.1 jamais étiqueté Atmos) ; non promus sans preuve. Non testé tablette/GPU réel/ARM64 réel.",
+      "cli_command": "yourcut system capability_list --args '{\"include_gpu_wave6\": true}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.system_capability_list",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_non_prouvee",
+      "parameters": [
+        {
+          "name": "include_gpu_wave6",
+          "type": "boolean",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "include_perf",
+          "type": "boolean",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "perf_samples",
+          "type": "integer",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "json rapport GPU"
+      ]
+    },
+    {
+      "id": "yc.wave6.handoff1294_1302",
+      "mode": "montage",
+      "description_fr": "Lot wave6 HANDOFF (2026-12-27, base 9076156, IDs 1294,1295,1296,1297,1298,1299,1301,1302, 0 nouvel outil, 169 inchangé) : paquets d'échange réels en formats ouverts via yourcut.export_interchange format=audition|media_encoder|fusion|fairlight|pro_tools|logic_pro (nouveaux) + cinema4d|unreal enrichis, générés dans exports/<package_id>/ puis relus/validés par mesure avant retour (xmeml XML clipitems/gains, EDL CMX3600 événements, OTIO pistes/clips, FCPXML, stems WAV 48kHz/24bits mesurés en-tête RIFF, preset .epr XML + dossier surveillé, .comp Fusion nœuds/références, conteneur CFB/OLE2 AAF-like relu par le parseur AAF existant, USD ASCII prims/caméra + séquence PNG mesurée, hash SHA-256 de chaque fichier revérifié, loss-report.json obligatoire). Refus typé avant approbation si média requis absent (audio pour 1294/1297/1298/1299, vidéo/image pour 1296/1301/1302). Honnête borné : aucun logiciel propriétaire (Audition/Media Encoder/DaVinci Fusion/Fairlight/Pro Tools/Logic Pro/Cinema 4D/Unreal) lancé, contacté ni prouvé ouvert ; pas de Dynamic Link, pas de session native, pas d'Edit Protocol AAF Avid. Matrice 1189 -> 1197/1323 (+8 bornés libellés), réserve 11, borne 1186, registre 140. Non testé tablette/appareil réel ; production MCP mirror non déployée.",
+      "cli_command": "yourcut export interchange --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.export_interchange",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "format",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "audition",
+            "media_encoder",
+            "fusion",
+            "fairlight",
+            "pro_tools",
+            "logic_pro",
+            "cinema4d",
+            "unreal"
+          ]
+        },
+        {
+          "name": "timeline_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "expected_revision",
+          "type": "integer",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true,
+          "default": null
+        }
+      ],
+      "export": {
+        "formats": [
+          "xmeml XML",
+          "EDL CMX3600",
+          "OTIO JSON",
+          "FCPXML 1.11",
+          "WAV stems 48kHz/24bits",
+          "preset .epr XML",
+          "Fusion .comp texte",
+          "CFB/OLE2 AAF-like",
+          "USD ASCII .usda",
+          "séquence PNG",
+          "manifeste + loss-report JSON"
+        ],
+        "note_fr": "Paquets confinés au bundle exports/, aucun envoi externe, logiciel propriétaire non lancé."
+      }
+    },
+    {
+      "id": "yc.wave6.integrations2_1304_1310_1311_1312_1313_1314_1015_1065",
+      "mode": "montage",
+      "description_fr": "Lot wave6 INTEGRATIONS2 (2026-12-27, base 9076156, feu vert 0d835e0, IDs 1304, 1310, 1311, 1312, 1313, 1314, 1015, 1065, 0 nouvel outil, 169 inchangé) : adaptateurs locaux réels formats ouverts via yourcut.media_organize — 1304 voice_provider_package (paquet voix JSON/CSV confiné, catalogue local fermé Kokoro 4 voix + demandes en file, import CSV édité statut déclaré non vérifié, aucun fournisseur externe contacté, aucune clé, synthèse externe non revendiquée), 1310 publish_service_package (paquet publication JSON/CSV confiné, import statut externe déclaré, published=false, aucune plateforme contactée), 1015 publish_automation (règles daily/weekly, file planifiée générée exportée JSON/CSV, auto_publish=false, téléversement manuel approuvé), 1065 cloud_folder_sync (stockage facultatif = dossier synchronisé local confiné opt-in enabled, médias copiés/vérifiés hash SHA-256 + manifeste/CSV, import second projet, aucun fournisseur cloud contacté), 1311 project_mgmt_sync / 1312 collab_sync / 1313 dam_sync / 1314 production_sync re-prouvés bornés (fallback local confiné, aucun outil externe/réseau/compte). NON promu : 1190 prévisualisation casque VR sans casque réel (headset_connected=false, a_creer inchangé). Matrice 1189 -> 1197/1323 (+8 bornés), réserve 11, borne 1186, registre 140. Non testé tablette/appareil réel ; production MCP mirror non déployée.",
+      "cli_command": "yourcut media organize --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.media_organize",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "action",
+          "type": "string",
+          "required": false,
+          "default": "organize",
+          "values": [
+            "voice_provider_package",
+            "publish_service_package",
+            "publish_automation",
+            "cloud_folder_sync",
+            "project_mgmt_sync",
+            "collab_sync",
+            "dam_sync",
+            "production_sync"
+          ]
+        },
+        {
+          "name": "integration_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "entries",
+          "type": "array",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "direction",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "both",
+            "export",
+            "import"
+          ]
+        },
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "horizon_days",
+          "type": "integer",
+          "required": false,
+          "default": 14
+        },
+        {
+          "name": "project_mgmt_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "collab_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "dam_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "production_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": {
+        "formats": [
+          "JSON/CSV paquet voix",
+          "JSON/CSV paquet publication",
+          "JSON/CSV calendrier automatisation",
+          "manifeste JSON + CSV dossier synchronisé + médias par hash"
+        ],
+        "note_fr": "Exports confinés sous la racine du serveur, aucun envoi externe, rien publié."
+      }
+    },
+    {
+      "id": "yc.wave6.lottie_python_prores",
+      "mode": "animation",
+      "description_fr": "Lot wave6 LOTTIE-PYTHON-PRORES (2026-12-27, base 9076156, IDs 1321,1322,1004,775, 0 nouvel outil, 169 inchangé) : 1321/1322 aller-retour Lottie réel mesuré par empreinte sémantique canonique (document complet + fichiers embarqués dotLottie images/ préservés à l'export, réimport de l'export empreinte identique, export JSON document identique), local sans moteur EffectCraft (engine_used=false, limite écrite) ; 1004 scripts Python réellement exécutés via automation_workflow_validate kind=python+execute, confinés bubblewrap (aucun réseau, /work seul visible en écriture, pas d'accès bundle/disque, env vide, ulimit CPU/mémoire/fichier, délai dur 1-10 s, input.json contexte projet, output.json relu ; bwrap absent = refus typé, jamais d'exécution non confinée) ; 775 ProRes RAW NON promu honnête : ffmpeg local 9.1 décodeur prores_raw présent, aucun encodeur, aucun échantillon réel disponible, decoded_frames=0 status decode_only_no_sample (décodage frame par frame mesuré + refus typé si un échantillon futur ne décode pas). Promotions +3 (1321,1322,1004), parité 1189 -> 1192/1323, réserve 11, borne 1181, registre 140. Non testé tablette/appareil réel ; production MCP mirror non déployée. Amélioration bornée 2026-12-28 (parité inchangée 1192/1323, 0 nouvel outil, registre 140 inchangé) : dotLottie multi-animations préservées aller-retour (toutes animations dans l'ordre du manifeste, principale = première du manifeste, entrées manifeste loop/autoplay/speed/themeColor et autres champs préservés, animation hors manifeste préservée avec entrée synthétisée, empreinte de package couvrant animations+manifeste+embarqués, export JSON = principale seule avec avertissement honnête) et plafond total fichiers embarqués décompressés 32 Mio (64 fichiers max, 20 Mio par fichier inchangés ; animations ≤32 et ≤32 Mio au total, manifeste ≤1 Mio, package ≤64 Mio), vérifié sur tailles déclarées avant lecture, refus typé lottie_too_large avant approbation.",
+      "cli_command": "yourcut automation workflow_validate --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.automation_workflow_validate",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "local",
+          "type": "boolean",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "bundle_asset_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "required": false,
+          "default": "workflow",
+          "values": [
+            "workflow",
+            "macro",
+            "rule",
+            "recipe",
+            "python"
+          ]
+        },
+        {
+          "name": "script_text",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "timeout_s",
+          "type": "integer",
+          "required": false,
+          "default": 5
+        },
+        {
+          "name": "execute",
+          "type": "boolean",
+          "required": false,
+          "default": false
+        }
+      ],
+      "export": [
+        "lottie-json",
+        "dotlottie"
+      ]
+    },
+    {
+      "id": "yc.wave6.migration1222_transfert1223_aaf1136",
+      "mode": "montage",
+      "description_fr": "Lot wave6 migration (2026-12-27, base 9076156 parité 1189/1323, feu vert 0d835e0, 0 nouvel outil, 169 inchangé) : promotions bornées +3 (1222 project_migrate legacy v0 schema_version absent/0 -> v1, backup jamais écrasé hash document avant, hash médias identiques, already_current, plus récent refusé intact, aucune v2 livrée ; 1223 project_transfer export archive manifeste hash + import quarantaine vérifié fichier par fichier, aller-retour entre deux racines distinctes hash identiques zip/projet/médias, archive altérée refusée archive_corrupt, pas de 2e machine physique ni envoi réseau ; 1136 aaf_conform sur le fichier AAF de test réel du repo craft/soundcraft synthetic-two-tracks.aaf 462848 octets parsé CFB/OLE2, marqueurs Edit Protocol CompositionMob/MasterMob comptés, en-têtes WAV embarqués mesurés 48000 Hz, plan relink embedded_ok, pas d'export Avid/Premiere ni graphe Mob reconstruit) via yourcut.media_organize actions existantes. Matrice 1189 -> 1192/1323, réserve 11, borne 1181, registre 140. Non testé tablette/appareil réel ; production MCP mirror non déployée.",
+      "cli_command": "yourcut media organize --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.media_organize",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "action",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "project_migrate",
+            "project_transfer",
+            "aaf_conform"
+          ]
+        },
+        {
+          "name": "operation",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "export",
+            "import"
+          ]
+        },
+        {
+          "name": "archive_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "aaf_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": {
+        "formats": [
+          "zip archive manifeste hash (1223)",
+          "backup migration JSON (1222)",
+          "rapport conformation AAF (1136)"
+        ],
+        "note_fr": "Exports confinés au bundle, aucun envoi externe."
+      }
+    },
+    {
+      "id": "yc.wave6.publication_paquets_891_900_912_915_917_918",
+      "mode": "transverse",
+      "description_fr": "Lot wave6 PUBLICATION (2026-12-27, base 9076156, IDs 891,892,893,894,895,896,897,898,899,900,912,913,914,915,917,918, 0 nouvel outil, 169 inchangé) : paquets de publication LOCAUX par plateforme via publish_create/publish_list existants, aucun envoi externe, aucun compte, aucun connecteur. 891 youtube, 892 youtube_shorts (nouvelle plateforme paquet, vertical 180 s prudent, preset yourcut-shorts), 893 tiktok, 894 instagram (preset dédié yourcut-instagram 1080x1350 créé), 895 instagram_reels, 896 facebook (yourcut-facebook 1920x1080), 897 facebook_reels (yourcut-facebook-reels 1080x1920), 898 x (yourcut-x 1280x720), 899 linkedin (yourcut-linkedin 1920x1080), 900 other/vimeo/twitch étiquetés ; catalogue presets 8 -> 13, 5 nouveaux rendables (jobs_render). Format/conteneur, dimensions min, ratio, fps max, codecs vidéo/audio et durée mesurés ffprobe sur l'artefact réel et validés contre le paquet plateforme avant approbation (package_validation + package_spec figés metadata.json/journal/retour, refus platform_limit_exceeded, aucun recadrage silencieux) ; métadonnées validées (hashtags syntaxe/unicité, secret titre/description refusé). 912 preview_card étendue aux mesures déclarées (format/width/height/fps/duration_s/codecs/file_size) ; 913 programmation locale inchangée ; 914 calendrier + semaines ISO et densité par plateforme ; 915 file + simulate_instants (≤24) simulation locale sent=false ; 917 erreurs classées secrets masqués ; 918 retry + simulate_from chronologie backoff simulée sent=false auto_retry=false. Politique fallback A/B NON choisie : promotion matrice exige un envoi réel approuvé sur compte plateforme (connecteur officiel OAuth), gain compté +0 honnête, statuts inchangés, parité 1189/1323 réserve 11 borne 1178 ; bornes prudentes à revérifier contre la doc officielle avant connecteur ; non testé tablette/appareil réel, production MCP mirror non déployée.",
+      "cli_command": "yourcut publish create --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.publish_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "platform",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "youtube",
+            "youtube_shorts",
+            "tiktok",
+            "instagram",
+            "instagram_reels",
+            "facebook",
+            "facebook_reels",
+            "x",
+            "linkedin",
+            "vimeo",
+            "twitch",
+            "other"
+          ]
+        },
+        {
+          "name": "preview_plan",
+          "type": "object",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "simulate_instants",
+          "type": "array",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "simulate_from",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "schedule_at",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "view",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "preview",
+            "calendar",
+            "queue",
+            "errors",
+            "retry",
+            "accounts"
+          ]
+        }
+      ],
+      "export": {
+        "formats": [
+          "zip paquet local (video + metadata.json package_validation/package_spec + manifest.json + LISEZ-MOI.txt), published=false, téléversement manuel"
+        ]
+      }
+    },
+    {
+      "id": "yc.wave6.transcription_fournie_557_1305",
+      "mode": "montage",
+      "description_fr": "Lot wave6 transcription (2026-12-27, base 9076156, IDs 557,559,560,569,570,663,608,1305, 0 nouvel outil, 169 inchangés) : moteurs locaux vérifiés réellement absents (faster_whisper/whisper/vosk/torch/ctranslate2/transformers non installés, aucun binaire whisper/vosk, aucun poids, YOURCUT_CAPTIONS_* non provisionné, ffmpeg sans filtre whisper ; rien installé de lourd, aucun cloud). Automatique NON promu : mode=captions et fournisseurs faster_whisper_local/whisper_cpp/vosk_local/external_byok = refus typé engine_unavailable avant approbation, aucun artefact, aucune clé en paramètre. Prouvé : pipeline complet depuis transcription fournie via yourcut.captions_generate mode=supplied_transcript + transcript_segments (start_ms/end_ms/text/speaker validés ordre/chevauchement/bornes média mesurées) : 557/559 transcript normalisé automatic=false, 560 locuteurs fournis agrégés (temps/parts/changements, aucune biométrie), 569/570 cues découpées locuteur/ponctuation/longueur/durée + mots interpolés estimés étiquetés + SRT/VTT/QA (chevauchements, car/s, couverture), 663 plan agent étapes faites/pending + plan_operations caption.set + relecture humaine, 608 doublage dictionnaire FR->EN couverture mesurée + voix flite par segment retardée/mixée RMS/durée mesurés (aucun clonage/sync labiale), 1305 fournisseurs mesurés (supplied seul disponible). Artefacts JSON+SRT+VTT (+WAV doublé) hash relus, rien posé sur la timeline. matrix_promotable=false pour les 8 IDs, statuts matrice inchangés, parité inchangée 1189/1323 réserve 11 borne 1178, registre 139->140. Non testé tablette/appareil réel.",
+      "cli_command": "yourcut captions generate --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.captions_generate",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "mode",
+          "type": "string",
+          "required": false,
+          "default": "captions",
+          "values": [
+            "captions",
+            "supplied_transcript"
+          ]
+        },
+        {
+          "name": "task",
+          "type": "string",
+          "required": false,
+          "default": "captions_generate",
+          "values": [
+            "transcribe",
+            "speech_recognize",
+            "speaker_identify",
+            "captions_generate",
+            "captions_auto",
+            "agent_captions",
+            "ai_dubbing",
+            "provider_integration"
+          ]
+        },
+        {
+          "name": "transcription_provider",
+          "type": "string",
+          "required": false,
+          "default": "supplied",
+          "values": [
+            "supplied",
+            "faster_whisper_local",
+            "whisper_cpp",
+            "vosk_local",
+            "external_byok"
+          ]
+        },
+        {
+          "name": "transcript_segments",
+          "type": "array",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "include_speaker_labels",
+          "type": "boolean",
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "max_chars_per_cue",
+          "type": "integer",
+          "required": false,
+          "default": 84
+        },
+        {
+          "name": "dubbing_target_language",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "en"
+          ]
+        },
+        {
+          "name": "language",
+          "type": "string",
+          "required": false,
+          "default": "fr"
+        }
+      ],
+      "export": {
+        "formats": [
+          "json transcription fournie + QA + plan agent",
+          "srt sous-titres locuteurs",
+          "vtt sous-titres voix",
+          "wav doublage dictionnaire+flite (608)"
+        ],
+        "note_fr": "Artefacts confinés au bundle exports/, hash relus, aucun envoi externe, rien appliqué à la timeline sans plan approuvé."
+      }
+    },
+    {
+      "id": "yc.wave6.voixae_381_382_482_484_606_901_903",
+      "mode": "montage",
+      "description_fr": "Lot wave6 VOIX-AE (2026-12-27, base 9076156, IDs 381,382,482,484,606,901,902,903, 0 nouvel outil, 169 inchangé) : promotions bornées +4 sur appel MCP réel + mesure — 381 import After Effects format ouvert seulement (Lottie JSON/AE JSON/.aepx XML, import_mode=timeline : clips par calque timing ip/op, keyframes opacité/position interpolés, frames PNG rendues zip+timeline.json, .aep propriétaire refusé, effets/plugins/expressions pertes déclarées) ; 382 liaison externe watch_mode=register/poll/status (watch polling confiné bundle, empreinte relue, changement détecté, aperçu régénéré versionné catalogs/dynamic_previews, aucune app lancée, pas Dynamic Link Adobe) ; 482 enregistrement vocal depuis source fournie (punch_in/out, fade_ms, normalize_rms_dbfs gain mesuré crête<=-1dBFS, pas micro réel) ; 484 multipiste depuis sources fournies (tracks gain_db/pan/offset_ms + mixdown stéréo réel asset/clip MIX, pan/crête/RMS mesurés, pas entrées micro simultanées). NON promus : 606 clonage vocal (consent_asset_id lié au hash référence + profil + attestations + expiration vérifiés, mesure F0/spectrale réelle, mais authorization_verified=false sans magasin de confiance hôte et runner Pocket absent, cloned_audio_produced=false) ; 901/902/903 OAuth (oauth_mock start/authorize/exchange/accounts/revoke : flux MOCK local confiné code+PKCE S256, code usage unique hashé, jeton hashé jamais retourné, comptes/chaînes mock, révocation ; aucun vrai compte, aucune plateforme contactée, connected=false). Matrice 1189 -> 1193/1323, réserve 11, borne extrême 1182, registre 140. Non testé tablette/appareil réel ; production MCP mirror non déployée.",
+      "cli_command": "yourcut template render_create --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.template_render_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "import_mode",
+          "type": "string",
+          "required": false,
+          "default": "composition",
+          "values": [
+            "composition",
+            "timeline"
+          ]
+        },
+        {
+          "name": "watch_mode",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "register",
+            "poll",
+            "status"
+          ]
+        },
+        {
+          "name": "punch_in_ms",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "punch_out_ms",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "fade_ms",
+          "type": "integer",
+          "required": false,
+          "default": 0
+        },
+        {
+          "name": "normalize_rms_dbfs",
+          "type": "number",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "gain_db",
+          "type": "number",
+          "required": false,
+          "default": 0
+        },
+        {
+          "name": "pan",
+          "type": "number",
+          "required": false,
+          "default": 0
+        },
+        {
+          "name": "offset_ms",
+          "type": "integer",
+          "required": false,
+          "default": 0
+        },
+        {
+          "name": "mixdown",
+          "type": "boolean",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "consent_asset_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "source_asset_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "oauth_mock",
+          "type": "object",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": {
+        "formats": [
+          "zip timeline.json+frames PNG (381)",
+          "aperçu PNG versionné bundle (382)",
+          "WAV prise/mixdown (482/484)",
+          "JSON porte clonage mesurée (606)"
+        ],
+        "note_fr": "Exports confinés au bundle ; OAuth mock sans envoi ni jeton retourné."
       }
     }
   ]

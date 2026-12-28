@@ -411,13 +411,11 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
           "d'accès {allowed, reason: ok|expired|revoked|"
           "token_mismatch|not_found, role} — le jeton présenté "
           "n'est ni stocké ni journalisé, seul son hash est comparé. "
+          "Expiration mesurée à l'horloge serveur seulement : "
+          "aucun instant de référence n'est accepté de l'appelant "
+          "(un lien expiré ne peut pas paraître actif). "
           "Partage local seulement : aucune URL publique.",
           SCOPE_READ, {"project_id": _PROJECT, "limit": _LIMIT,
-                       "now_epoch": _p(
-                           {"type": "integer", "minimum": 0},
-                           "Instant de référence epoch pour "
-                           "mesurer l'expiration (défaut : "
-                           "maintenant)."),
                        "share_id": _p(
                            _ID, "Identifiant du lien à contrôler "
                                 "(avec token, optionnel)."),
@@ -699,7 +697,14 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
           "= surveillance CPU (991), GPU (992, null honnête si "
           "absent) et RAM (993) ; probe_hardware_encoders = "
           "encodage matériel (975) testé par micro-encodage "
-          "ffmpeg réel ; project_id = état de reprise après "
+          "ffmpeg réel ; include_gpu_wave6 = lot wave6 GPU "
+          "(767/857/859/992/1107/1109/1110/556/802) : détection "
+          "réelle des encodeurs matériels ffmpeg de cette "
+          "machine par micro-encodages exécutés (listé != "
+          "utilisable), appareils DRM/nvidia-smi, surveillance "
+          "GPU, repli libx264 mesuré, portes licence AAX/Dolby "
+          "fermées, aucun ID promu sans preuve ici ; "
+          "project_id = état de reprise après "
           "plantage (1000) du bundle.",
           SCOPE_READ,
           {"include_hardware": _p(
@@ -750,6 +755,15 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
                {"type": "boolean"},
                "Détecter un GPU AMD réel et tester VAAPI/AMF "
                "(1108, optionnel)."),
+           "include_gpu_wave6": _p(
+               {"type": "boolean", "default": False},
+               "Lot wave6 GPU (767/857/859/992/1107/1109/"
+               "1110/556/802) : sonder pour de vrai les "
+               "encodeurs matériels ffmpeg de cette machine "
+               "(nvenc/qsv/videotoolbox/vaapi/amf, micro-"
+               "encodages réels), appareils GPU, surveillance, "
+               "repli logiciel mesuré, licences AAX/Dolby "
+               "fermées (optionnel, quelques secondes)."),
            "include_moteur_separe": _p(
                {"type": "boolean"},
                "Sonder les moteurs séparés MATRICE 763-766 "
@@ -788,7 +802,50 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
                "control:{kind:jog|shuttle|button,delta_frames|"
                "action whitelistée}, keymap:[{key,action}], "
                "screens:[{id,w,h,primary}]} ; hors bornes = "
-               "refus invalid_argument (optionnel).")},
+               "refus invalid_argument (optionnel)."),
+           "include_compat_wave6": _p(
+               {"type": "boolean"},
+               "Compatibilités wave6 1097-1100/1105/1106/1108 : "
+               "détection lecture seule comptée, mappings "
+               "bornés, classification réseau/NAS sans "
+               "connexion, simulation confinée mesurée "
+               "seulement sur opt-in explicite "
+               "simulate_network=true (défaut false, aucune "
+               "écriture), détection GPU AMD réelle ; rien de "
+               "promouvable sans appareil/réseau/GPU réel "
+               "mesuré (optionnel)."),
+           "compat_wave6_input": _p(
+               {"type": "object"},
+               "Entrées bornées wave6 : {stylus_samples:"
+               "[{pointer_type,pressure,tilt_x,tilt_y,x,y}], "
+               "control_events:[{kind:jog|shuttle|button,...}], "
+               "start_frame, keymap:[{key,action}], "
+               "key_presses:[touches], screens:[{id,w,h,scale,"
+               "primary}], storage_paths:[chemins classés "
+               "jamais échoés ni connectés], gpu_vendor_ids:"
+               "[0xNNNN], simulate_network:bool (défaut false, "
+               "simulation/écriture seulement si true "
+               "explicite)} ; hors bornes = refus "
+               "invalid_argument (optionnel)."),
+           "include_device_compat_wave6": _p(
+               {"type": "boolean"},
+               "Mesurer les compatibilités appareils wave6 "
+               "(1089, 1090, 1092-1096, 1101-1104) : hôte réel, "
+               "packaging Windows/macOS/Android relu, PWA/"
+               "breakpoints/handlers mesurés, nœuds matériels "
+               "comptés en lecture seule ; aucun appareil réel "
+               "testé, gain +0, rien de promouvable "
+               "(optionnel)."),
+           "device_compat_input": _p(
+               {"type": "object"},
+               "Profil d'écran déclaré wave6, borné : "
+               "{platform_hint:windows|macos|android|ipados|"
+               "linux|unknown, viewport:{width,height 240.."
+               "7680,pointer:coarse|fine|none,hover:hover|"
+               "none,touch_points 0..20}} classé contre les "
+               "breakpoints mesurés ; déclaré, jamais une "
+               "mesure d'appareil ; hors bornes = refus "
+               "invalid_argument (optionnel).")},
           [], read_only=True),
     _spec("yourcut.integration_account_list",
           "État honnête des comptes/intégrations connus de l'appareil "
@@ -806,7 +863,11 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
           "(901) : provider_check=oauth = état OAuth plateforme "
           "honnête (aucun compte connecté) + oauth_intention "
           "PKCE S256 validée localement, aucun navigateur "
-          "ouvert, aucun jeton stocké.",
+          "ouvert, aucun jeton stocké. Wave6 901/902/903 : "
+          "oauth_mock {action start/authorize/exchange/accounts/"
+          "revoke} = flux MOCK local confiné seulement "
+          "(code+PKCE, jeton hashé, comptes/chaînes mock), "
+          "aucun vrai compte, connected=false, non promu.",
           SCOPE_READ,
           {"provider_check": _p(
               {"type": "string",
@@ -830,7 +891,35 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
                "901 : intention OAuth à valider localement "
                "{platform, redirect_uri HTTPS, state >=16, "
                "code_challenge PKCE S256} ; aucun appel réseau, "
-               "state jamais réémis en clair.")},
+               "state jamais réémis en clair."),
+           "oauth_mock": _p(
+               {"type": "object", "additionalProperties": False,
+                "properties": {
+                    "action": {"type": "string", "enum": [
+                        "start", "authorize", "exchange",
+                        "accounts", "revoke"]},
+                    "platform": {"type": "string",
+                                 "maxLength": 80},
+                    "account_label": {"type": "string",
+                                      "maxLength": 80},
+                    "channel_id": {"type": "string",
+                                   "maxLength": 80},
+                    "channel_label": {"type": "string",
+                                      "maxLength": 80},
+                    "code": {"type": "string", "maxLength": 128},
+                    "code_verifier": {"type": "string",
+                                      "maxLength": 128},
+                    "state": {"type": "string", "maxLength": 128},
+                    "code_challenge": {"type": "string",
+                                       "maxLength": 128},
+                    "scopes": {"type": "array", "maxItems": 8,
+                               "items": {"type": "string",
+                                         "enum": ["read",
+                                                  "upload",
+                                                  "manage"]}}},
+                "required": ["action"]},
+               "Wave6 901-903 : flux OAuth MOCK local confiné, "
+               "aucun vrai compte ni réseau.")},
           [], read_only=True),
     # --- commandes CLI réelles sans outil jusqu'ici ---
     _spec("yourcut.community_item_list",
@@ -1111,7 +1200,8 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
           "Valide un workflow personnalisé (étapes typées en liste "
           "blanche, dépendances, cycle refusé) ; si valide, le "
           "persiste avec son ordre d'exécution et le journalise ; "
-          "kind macro/rule/recipe + execute (wave2-x13). "
+          "kind macro/rule/recipe/python + execute (wave2-x13, "
+          "wave6 1004 script Python sandboxé bubblewrap). "
           "Approbation renforcée.", SCOPE_WRITE,
           _write_props({
               "name": _p({"type": "string", "minLength": 1,
@@ -1134,10 +1224,12 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
                           "(requis sauf kind=recipe)."),
               "kind": _p({"type": "string",
                           "enum": ["workflow", "macro", "rule",
-                                   "recipe"]},
+                                   "recipe", "python"]},
                          "workflow (1020), macro (1001), rule "
-                         "événement->action (1003) ou recipe "
-                         "Python typée (1004), wave2-x13."),
+                         "événement->action (1003), recipe "
+                         "Python typée ou python = script Python "
+                         "réellement exécuté confiné bubblewrap "
+                         "(1004, wave6)."),
               "execute": _p({"type": "boolean"},
                             "true = exécuter les étapes sûres "
                             "en ordre après validation."),
@@ -1155,11 +1247,20 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
                                  "kind=rule : événement à "
                                  "évaluer (optionnel)."),
               "script_text": _p({"type": "string",
-                                 "maxLength": 4000},
+                                 "maxLength": 16000},
                                 "kind=recipe : recette Python "
                                 "snapshot()/organize()/probe() "
                                 "convertie en étapes typées, "
-                                "jamais exécutée comme code."),
+                                "jamais exécutée comme code. "
+                                "kind=python : script Python "
+                                "exécuté confiné (bubblewrap, "
+                                "aucun réseau, /work seul, "
+                                "input.json contexte projet, "
+                                "output.json résultat), wave6."),
+              "timeout_s": _p({"type": "integer", "minimum": 1,
+                               "maximum": 10},
+                              "kind=python : délai dur en "
+                              "secondes (défaut 5)."),
               "script_language": _p(
                   {"type": "string",
                    "enum": ["py", "js", "jsx", "json"]},
@@ -1287,7 +1388,11 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
           "déjà importée (asset_id audio, ex. enregistrée sur la "
           "tablette) : silence tête/queue mesuré et rogné "
           "(seuil -45 dBFS), QA crête/RMS, duration_ms = plafond "
-          "de durée source acceptée. Approbation renforcée.",
+          "de durée source acceptée. Wave6 482 borné : "
+          "punch_in_ms/punch_out_ms (fenêtre de prise), fade_ms, "
+          "normalize_rms_dbfs (gain mesuré, crête plafonnée "
+          "-1 dBFS) depuis la source fournie, pas un micro réel. "
+          "Approbation renforcée.",
           SCOPE_WRITE,
           _write_props({
               "source": _p({"type": "string",
@@ -1312,6 +1417,22 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
                                   "maximum": 400},
                                  "Fréquence fondamentale de la voix "
                                  "synthétique (défaut 140)."),
+              "punch_in_ms": _p({"type": "integer", "minimum": 0,
+                                 "maximum": 60000},
+                                "Wave6 : début fenêtre punch "
+                                "dans la prise rognée, ms."),
+              "punch_out_ms": _p({"type": "integer", "minimum": 1,
+                                  "maximum": 60000},
+                                 "Wave6 : fin fenêtre punch, ms "
+                                 "(> punch_in_ms)."),
+              "fade_ms": _p({"type": "integer", "minimum": 0,
+                             "maximum": 1000},
+                            "Wave6 : fondu entrée/sortie, ms."),
+              "normalize_rms_dbfs": _p(
+                  {"type": "number", "minimum": -40,
+                   "maximum": -6},
+                  "Wave6 : RMS cible dBFS (gain mesuré, "
+                  "crête <= -1 dBFS)."),
           }), _WRITE_REQ + ["source", "duration_ms"]),
     _spec("yourcut.audio_multitrack_record",
           "Enregistrement multipiste (484) : plusieurs pistes armées "
@@ -1322,7 +1443,10 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
           "source=imported (lot wave3-lot03) pose des prises "
           "réelles importées par piste (tracks[].asset_id), "
           "silence de tête rogné par piste, dérive mesurée. "
-          "Approbation renforcée.",
+          "Wave6 484 borné : tracks[].gain_db/pan/offset_ms + "
+          "mixdown=true = mix stéréo réel des sources fournies "
+          "(asset+clip MIX, crête/RMS/clipping mesurés), pas des "
+          "entrées micro simultanées. Approbation renforcée.",
           SCOPE_WRITE,
           _write_props({
               "source": _p({"type": "string",
@@ -1347,11 +1471,26 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
                                           "frequency_hz": {
                                               "type": "number",
                                               "minimum": 40,
-                                              "maximum": 2000}},
+                                              "maximum": 2000},
+                                          "gain_db": {
+                                              "type": "number",
+                                              "minimum": -24,
+                                              "maximum": 12},
+                                          "pan": {
+                                              "type": "number",
+                                              "minimum": -1,
+                                              "maximum": 1},
+                                          "offset_ms": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 60000}},
                                       "required": ["track_id"],
                                       "additionalProperties": False}},
                            "Pistes armées : track_id + fréquence de "
                            "test optionnelle, 2 à 8 pistes."),
+              "mixdown": _p({"type": "boolean"},
+                            "Wave6 : mix stéréo des pistes "
+                            "importées (gain/pan/offset)."),
           }), _WRITE_REQ + ["source", "duration_ms", "tracks"]),
     _spec("yourcut.audio_video_sync",
           "Synchronisation audio-vidéo (491) : mesure le décalage "
@@ -1718,7 +1857,9 @@ def validate_extra(root: Path, name: str, args: Mapping[str, Any]) -> dict:
     if name == "yourcut.system_capability_list":
         for flag in ("include_hardware",
                      "include_separate_engines",
-                     "include_compat_wave2_x16"):
+                     "include_compat_wave2_x16",
+                     "include_compat_wave6",
+                     "include_device_compat_wave6"):
             if flag in args and not isinstance(args[flag], bool):
                 raise ExtraToolError(
                     "invalid_argument",
@@ -1728,6 +1869,24 @@ def validate_extra(root: Path, name: str, args: Mapping[str, Any]) -> dict:
                 compat_wave2_x16_report)
             try:
                 compat_wave2_x16_report(args["compat_input"])
+            except ValueError as exc:
+                raise ExtraToolError(
+                    "invalid_argument", str(exc)) from None
+        if args.get("compat_wave6_input") is not None:
+            from yourcut.mcp.compat_wave6 import (
+                validate_compat_wave6_input)
+            try:
+                validate_compat_wave6_input(
+                    args["compat_wave6_input"])
+            except ValueError as exc:
+                raise ExtraToolError(
+                    "invalid_argument", str(exc)) from None
+        if args.get("device_compat_input") is not None:
+            from yourcut.mcp.device_compat_wave6 import (
+                device_compat_wave6_report)
+            try:
+                device_compat_wave6_report(
+                    args["device_compat_input"])
             except ValueError as exc:
                 raise ExtraToolError(
                     "invalid_argument", str(exc)) from None
@@ -1842,6 +2001,23 @@ def validate_extra(root: Path, name: str, args: Mapping[str, Any]) -> dict:
             args.get("kind") in ("conflict", "shared_version",
                                  "media_share", "library_share"):
         _validate_wave2x12_create(Path(root), args)
+    if name == "yourcut.share_link_create":
+        # B4/1077 : refus avant approbation, pour que ni la valeur
+        # brute ni une durée invalide ne soient déposées/stockées.
+        days = args.get("expires_in_days")
+        if days is not None and (not isinstance(days, int)
+                                 or isinstance(days, bool)
+                                 or not 1 <= days <= 365):
+            raise ExtraToolError(
+                "invalid_argument",
+                "expires_in_days : entier 1..365 requis (1077).")
+        from yourcut.mcp.access_security_wave5 import (
+            contains_raw_secret)
+        if contains_raw_secret(args.get("label")):
+            raise ExtraToolError(
+                "invalid_argument",
+                "label : valeur de secret refusée "
+                "(jamais en clair).")
     if name == "yourcut.collab_lock_acquire":
         if args.get("persistent") is not None and not isinstance(
                 args["persistent"], bool):
@@ -2368,6 +2544,22 @@ def _comment_update(root, args):
 
 
 def _share_create(root, args):
+    # 1076/1077 wave6 : durée validée côté serveur (0 ne devient
+    # plus 30 en silence, perpétuel impossible) et étiquette sans
+    # valeur de secret en clair (1071).
+    days = args.get("expires_in_days")
+    if days is not None and (not isinstance(days, int)
+                             or isinstance(days, bool)
+                             or not 1 <= days <= 365):
+        raise ExtraToolError(
+            "invalid_argument",
+            "expires_in_days : entier 1..365 requis (1077).")
+    from yourcut.mcp.access_security_wave5 import (
+        contains_raw_secret, mask_secret_text)
+    if contains_raw_secret(args.get("label")):
+        raise ExtraToolError(
+            "invalid_argument",
+            "label : valeur de secret refusée (jamais en clair).")
     token = secrets.token_urlsafe(24)
     manifest = None
     if args.get("include_bundle_manifest"):  # 931
@@ -2393,14 +2585,16 @@ def _share_create(root, args):
                 token.encode()).hexdigest(),
             "created_at": _now(),
             "expires_at": _now() + int(
-                args.get("expires_in_days") or 30) * 86400,
+                args.get("expires_in_days")
+                if args.get("expires_in_days") is not None
+                else 30) * 86400,
             "revoked": False, "sent": False,
             "bundle_manifest": manifest}
         entry["share_links"].append(share)
         result = {"project_id": args["project_id"],
                   "share_id": share["share_id"],
                   "role": share["role"],
-                  "label": share["label"],
+                  "label": mask_secret_text(share["label"]),
                   "expires_at": share["expires_at"],
                   "token": token, "public_url": None,
                   "sent": False,
@@ -2417,14 +2611,25 @@ def _share_create(root, args):
 
 def _share_list(root, args):
     # 1076/1077 : statut d'expiration mesuré + verdict jeton.
+    # B3 (wave6) : horloge serveur seule — un now_epoch fourni par
+    # l'appelant est refusé (aussi hors schéma MCP, en défense),
+    # sinon un lien expiré pouvait paraître actif.
+    if "now_epoch" in args:
+        raise ExtraToolError(
+            "invalid_argument",
+            "now_epoch refusé : l'expiration est mesurée à "
+            "l'horloge serveur seulement (1076/1077).")
     import hmac as _hmac
+    from yourcut.mcp.access_security_wave5 import mask_secret_text
 
     def fn(entry):
-        now = int(args.get("now_epoch") or _now())
+        now = _now()
         items = []
         for s in reversed(entry["share_links"]):
             item = {k: v for k, v in s.items()
                     if k != "token_sha256"}
+            # B4 : label hérité d'allure secret jamais réémis brut.
+            item["label"] = mask_secret_text(item.get("label"))
             expires = int(s.get("expires_at") or 0)
             item["status"] = ("revoked" if s.get("revoked")
                               else "expired" if expires <= now
@@ -2432,9 +2637,13 @@ def _share_list(root, args):
             item["remaining_seconds"] = max(0, expires - now)
             items.append(item)
         limit = int(args.get("limit") or 50)
+        counts = {status: sum(1 for i in items
+                               if i["status"] == status)
+                  for status in ("active", "expired", "revoked")}
         result = {"project_id": args["project_id"],
+                  "feature_ids": [1076, 1077],
                   "share_links": items[:limit],
-                  "total": len(items),
+                  "total": len(items), "counts": counts,
                   "public_url": None, "sent": False}
         share_id = args.get("share_id")
         if share_id:
@@ -2930,8 +3139,8 @@ def _hardware_report() -> dict:
                 available_encoders, probe_usable)
             listed = available_encoders()
             rows = []
-            for name in ("hevc_nvenc", "av1_nvenc",
-                         "hevc_qsv", "av1_qsv"):
+            for name in ("h264_nvenc", "hevc_nvenc", "av1_nvenc",
+                         "h264_qsv", "hevc_qsv", "av1_qsv"):
                 if name in listed:
                     usable, reason = probe_usable(name)
                 else:
@@ -3539,6 +3748,13 @@ def _system_capabilities(root, args):
         result["storage"] = _storage_probe(Path(root))
     if args.get("include_gpu_amd"):  # 1108
         result["gpu_amd"] = _gpu_amd()
+    if args.get("include_gpu_wave6"):  # wave6 GPU
+        from yourcut.mcp.gpu_wave6 import gpu_wave6_report
+        perf_gpu = (result.get("perf") or {}).get("gpu") \
+            if args.get("include_perf") else \
+            _perf_snapshot(50)["gpu"]
+        result["gpu_wave6"] = gpu_wave6_report(
+            perf_gpu=perf_gpu)
     if args.get("include_disk"):  # 995 wave2-x13
         from yourcut.mcp.wave2_x13 import disk_status
         result["disk"] = disk_status(Path(root))
@@ -3559,6 +3775,19 @@ def _system_capabilities(root, args):
             compat_wave2_x16_report)
         result["compat_wave2_x16"] = compat_wave2_x16_report(
             args.get("compat_input"))
+    if args.get("include_compat_wave6"):  # lot wave6 compat
+        from yourcut.mcp.compat_wave6 import compat_wave6_report
+        result["compat_wave6"] = compat_wave6_report(
+            Path(root), args.get("compat_wave6_input"),
+            storage_real=_storage_probe(Path(root)),
+            gpu_amd_real=_gpu_amd())
+    if args.get("include_device_compat_wave6"):
+        # lot wave6 DEVICE-COMPAT 1089-1104 (sélection), +0
+        from yourcut.mcp.device_compat_wave6 import (
+            device_compat_wave6_report)
+        result["device_compat_wave6"] = \
+            device_compat_wave6_report(
+                args.get("device_compat_input"))
     return result
 
 
@@ -3821,7 +4050,16 @@ def _rights_gate(root, args):
 
 def _provider_check(root, family, args=None):
     """1304/1305/1310/1312 : état local honnête, aucun appel externe."""
-    if family == "oauth":  # 901 wave3-lot11
+    if family == "oauth":  # 901 wave3-lot11 + wave6 mock
+        if (args or {}).get("oauth_mock") is not None:
+            from yourcut.mcp.voix_ae_wave6 import (
+                VoixAeError, oauth_mock_flow, validate_oauth_mock)
+            try:
+                clean = validate_oauth_mock(args["oauth_mock"])
+                return oauth_mock_flow(Path(root), clean)
+            except VoixAeError as exc:
+                raise ExtraToolError(
+                    exc.code, exc.message_fr) from None
         from yourcut.mcp.publish_local_wave3_lot11 import (
             Lot11Error, oauth_check)
         try:
@@ -4135,8 +4373,21 @@ def _validate_automation(name, args):
             _bad("conditions : valeurs simples seulement.")
     elif name == "yourcut.automation_workflow_validate":
         kind = args.get("kind") or "workflow"
-        if kind not in ("workflow", "macro", "rule", "recipe"):
-            _bad("kind : workflow, macro, rule ou recipe.")
+        if kind not in ("workflow", "macro", "rule", "recipe",
+                        "python"):
+            _bad("kind : workflow, macro, rule, recipe ou python.")
+        if kind == "python":
+            from yourcut.mcp.wave6_python_sandbox import (
+                PythonSandboxError, validate_python_script)
+            try:
+                validate_python_script(args.get("script_text") or "")
+            except PythonSandboxError as exc:
+                _bad(exc.message_fr)
+            timeout = args.get("timeout_s", 5)
+            if not isinstance(timeout, int) or isinstance(
+                    timeout, bool) or not 1 <= timeout <= 10:
+                _bad("timeout_s : entier 1 à 10 requis.")
+            return
         if kind == "recipe":
             from yourcut.mcp.wave2_x13 import RecipeError
             from yourcut.mcp.wave2_y03 import parse_external_script
@@ -4448,7 +4699,38 @@ def _workflow_validate(root, args):
     # recipe Python typée (1004) ; execute = étapes sûres en ordre.
     kind = args.get("kind") or "workflow"
     converted = None
-    if kind == "recipe":
+    python_result = None
+    if kind == "python":
+        # Wave6 1004 : exécution réelle confinée bubblewrap.
+        from yourcut.mcp.wave6_python_sandbox import (
+            PythonSandboxError, run_python_script,
+            validate_python_script)
+        script_info = validate_python_script(
+            args.get("script_text") or "")
+        steps = []
+        if args.get("execute"):
+            bundle, doc = _find_bundle_local(
+                Path(root), args["project_id"])
+            context = {"project_id": args["project_id"],
+                       "revision": (doc or {}).get("revision"),
+                       "name": (doc or {}).get("name"),
+                       "assets": [{"id": a.get("id"),
+                                   "kind": a.get("kind"),
+                                   "format": a.get("format")}
+                                  for a in (doc or {}).get(
+                                      "assets") or []
+                                  if isinstance(a, dict)][:200]}
+            try:
+                python_result = run_python_script(
+                    args["script_text"], context,
+                    timeout_s=args.get("timeout_s", 5))
+            except PythonSandboxError as exc:
+                raise ExtraToolError(exc.code,
+                                     exc.message_fr) from None
+        else:
+            python_result = {"executed": False,
+                             "script": script_info}
+    elif kind == "recipe":
         from yourcut.mcp.wave2_y03 import parse_external_script
         steps = parse_external_script(
             args.get("script_text") or "",
@@ -4497,6 +4779,13 @@ def _workflow_validate(root, args):
                 "kind": kind, "steps": steps, "order": order,
                 "event": args.get("event"),
                 "conditions": args.get("conditions") or {},
+                "python": ({"script_sha256":
+                            python_result["script"]["sha256"],
+                            "executed":
+                            python_result.get("executed", False),
+                            "exit_code":
+                            python_result.get("exit_code")}
+                           if kind == "python" else None),
                 "created_at": _now()})
             if args.get("execute") and matched is not False:
                 from yourcut.mcp.wave2_x13 import (
@@ -4525,6 +4814,8 @@ def _workflow_validate(root, args):
                 "workflow_id": workflow_id, "persisted": valid,
                 "matched": matched,
                 "converted_steps": converted,
+                "python": python_result if kind == "python"
+                else None,
                 "execution": execution}
     return _auto(root, args, fn)
 
@@ -4737,6 +5028,16 @@ def _validate_wave12(root: Path, name: str, args: Mapping) -> dict:
         _int(args, "at_ms", 0, 86400000, 0)
         if name == "yourcut.audio_voice_record":
             _num(args, "frequency_hz", 60, 400, 140)
+            _int(args, "punch_in_ms", 0, 60000, 0)
+            _int(args, "punch_out_ms", 1, 60000, 60000)
+            _int(args, "fade_ms", 0, 1000, 0)
+            if args.get("normalize_rms_dbfs") is not None:
+                _num(args, "normalize_rms_dbfs", -40, -6)
+            if int(args.get("punch_out_ms") or 60000) <= int(
+                    args.get("punch_in_ms") or 0):
+                raise ExtraToolError(
+                    "invalid_argument",
+                    "punch_out_ms doit dépasser punch_in_ms.")
             if args["source"] == "imported":
                 if not args.get("asset_id"):
                     raise ExtraToolError(
@@ -4774,6 +5075,12 @@ def _validate_wave12(root: Path, name: str, args: Mapping) -> dict:
                 seen.add(track["track_id"])
                 if "frequency_hz" in track:
                     _num(track, "frequency_hz", 40, 2000)
+                if "gain_db" in track:
+                    _num(track, "gain_db", -24, 12)
+                if "pan" in track:
+                    _num(track, "pan", -1, 1)
+                if "offset_ms" in track:
+                    _int(track, "offset_ms", 0, 60000)
                 if args["source"] == "imported":
                     if not track.get("asset_id"):
                         raise ExtraToolError(
@@ -5069,7 +5376,9 @@ def _place_take(bundle, doc, *, track_id, at_ms, duration_ms,
 
 
 def _place_imported_take(bundle, doc, *, track_id, at_ms,
-                         asset_id, max_duration_ms, label):
+                         asset_id, max_duration_ms, label,
+                         punch_in_ms=0, punch_out_ms=None,
+                         fade_ms=0, normalize_rms_dbfs=None):
     """Prise réelle importée (482/484 wave3-lot03) : décode en
     WAV 48 kHz mono, rogne le silence tête/queue mesuré
     (seuil -45 dBFS), QA crête/RMS, pose asset + clip."""
@@ -5114,7 +5423,36 @@ def _place_imported_take(bundle, doc, *, track_id, at_ms,
             "audio_unreadable",
             "Prise importée silencieuse (rien au-dessus de "
             "-45 dBFS) : refusée, rien posé.")
-    trimmed = raw[first:last + 1]
+    trimmed = list(raw[first:last + 1])
+    # Wave6 482 : fenêtre punch + fondu + normalisation mesurés.
+    punch_start = int(punch_in_ms * rate / 1000)
+    punch_end = (int(punch_out_ms * rate / 1000)
+                 if punch_out_ms else len(trimmed))
+    if punch_start >= len(trimmed) or punch_end <= punch_start:
+        raise ExtraToolError(
+            "invalid_argument",
+            "Fenêtre punch hors de la prise rognée "
+            f"({len(trimmed) * 1000 // rate} ms).")
+    trimmed = trimmed[punch_start:min(punch_end, len(trimmed))]
+    gain_db_applied = 0.0
+    if normalize_rms_dbfs is not None and trimmed:
+        rms0 = math.sqrt(sum((v / 32768.0) ** 2
+                             for v in trimmed) / len(trimmed))
+        peak0 = max(abs(v) for v in trimmed) / 32768.0
+        if rms0 > 0:
+            gain = 10 ** ((float(normalize_rms_dbfs)
+                           - 20 * math.log10(rms0)) / 20)
+            gain = min(gain, (10 ** (-1 / 20)) / peak0
+                       if peak0 else gain)
+            gain_db_applied = round(20 * math.log10(gain), 2)
+            trimmed = [max(-32767, min(32767, int(v * gain)))
+                       for v in trimmed]
+    fade_n = int(fade_ms * rate / 1000)
+    if fade_n > 0:
+        for i in range(min(fade_n, len(trimmed) // 2)):
+            r = i / fade_n
+            trimmed[i] = int(trimmed[i] * r)
+            trimmed[-1 - i] = int(trimmed[-1 - i] * r)
     take_id = _new_id("take")
     rel = f"media/recordings/{take_id}.wav"
     path = bundle / rel
@@ -5137,7 +5475,17 @@ def _place_imported_take(bundle, doc, *, track_id, at_ms,
              "trimmed_tail_ms": int(round(
                  (len(raw) - last - 1) * 1000 / rate)),
              "silence_threshold_dbfs": -45,
-             "source_asset_id": asset_id}
+             "source_asset_id": asset_id,
+             "punch_in_ms": punch_in_ms,
+             "punch_out_ms": punch_out_ms,
+             "fade_ms": fade_ms,
+             "normalize_rms_dbfs": normalize_rms_dbfs,
+             "gain_db_applied": gain_db_applied,
+             "matrix_id": 482, "matrix_promotable": True,
+             "limite_fr": "482 borné : enregistrement depuis "
+                          "source fournie (punch/fondu/"
+                          "normalisation mesurés), pas un "
+                          "micro réel de cet appareil."}
     new_asset_id = _new_id("asset")
     doc.setdefault("assets", []).append({
         "id": new_asset_id, "kind": "audio", "name": label,
@@ -5159,6 +5507,88 @@ def _place_imported_take(bundle, doc, *, track_id, at_ms,
             "at_ms": at_ms, **probe}
 
 
+def _mixdown_takes(bundle, doc, takes, tracks, at_ms):
+    """Wave6 484 : mix stéréo réel gain/pan/offset, mesuré."""
+    import math
+    import struct
+    import wave as _wave
+    rate = 48000
+    by_track = {t["track_id"]: t for t in takes}
+    layers = []
+    total = 0
+    for track in tracks:
+        take = by_track[track["track_id"]]
+        asset = _find_asset(doc, take["asset_id"])
+        path = _asset_file(bundle, asset)
+        with _wave.open(str(path), "rb") as w:
+            raw = w.readframes(w.getnframes())
+        samples = [v / 32768.0 for v in struct.unpack(
+            f"<{len(raw) // 2}h", raw[:len(raw) // 2 * 2])]
+        offset = int(track.get("offset_ms") or 0) * rate // 1000
+        gain = 10 ** (float(track.get("gain_db") or 0) / 20)
+        pan = float(track.get("pan") or 0)
+        left = gain * math.cos((pan + 1) * math.pi / 4)
+        right = gain * math.sin((pan + 1) * math.pi / 4)
+        layers.append((offset, samples, left, right,
+                       track["track_id"]))
+        total = max(total, offset + len(samples))
+    mix_l = [0.0] * total
+    mix_r = [0.0] * total
+    for offset, samples, left, right, _tid in layers:
+        for i, v in enumerate(samples):
+            mix_l[offset + i] += v * left
+            mix_r[offset + i] += v * right
+    peak = max([abs(v) for v in mix_l + mix_r] or [0.0])
+    clipped = sum(1 for v in mix_l + mix_r if abs(v) > 1.0)
+    scale = (10 ** (-1 / 20)) / peak if peak > 10 ** (-1 / 20) \
+        else 1.0
+    frames = []
+    for l, r in zip(mix_l, mix_r):
+        frames.append(struct.pack(
+            "<hh", int(max(-1, min(1, l * scale)) * 32767),
+            int(max(-1, min(1, r * scale)) * 32767)))
+    take_id = _new_id("mix")
+    rel = f"media/recordings/{take_id}.wav"
+    path = bundle / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with _wave.open(str(path), "wb") as wav:
+        wav.setnchannels(2)
+        wav.setsampwidth(2)
+        wav.setframerate(rate)
+        wav.writeframes(b"".join(frames))
+    rms = math.sqrt(sum((v * scale) ** 2
+                        for v in mix_l + mix_r)
+                    / max(1, len(mix_l) * 2))
+    duration_ms = int(round(total * 1000 / rate))
+    probe = {"duration_ms": duration_ms, "sample_rate": rate,
+             "channels": 2, "codec": "pcm_s16le",
+             "peak_dbfs": round(20 * math.log10(peak * scale), 2)
+             if peak else None,
+             "rms_dbfs": round(20 * math.log10(rms), 2)
+             if rms else None,
+             "clipped_samples_before_scale": clipped,
+             "scale_applied": round(scale, 4),
+             "tracks": [{"track_id": t["track_id"],
+                         "gain_db": t.get("gain_db") or 0,
+                         "pan": t.get("pan") or 0,
+                         "offset_ms": t.get("offset_ms") or 0}
+                        for t in tracks]}
+    asset_id = _new_id("asset")
+    doc.setdefault("assets", []).append({
+        "id": asset_id, "kind": "audio", "name": "Mix multipiste",
+        "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        "paths": [rel], "probe": probe})
+    clip_id = _new_id("clip")
+    doc["timelines"][0].setdefault("clips", []).append({
+        "id": clip_id, "track": "MIX", "asset": asset_id,
+        "start_ticks": at_ms * _TICKS_PER_MS,
+        "source_in_ticks": 0,
+        "duration_ticks": duration_ms * _TICKS_PER_MS,
+        "speed": 1, "effects": [], "gain_db": 0})
+    return {"asset_id": asset_id, "clip_id": clip_id,
+            "track_id": "MIX", **probe}
+
+
 def _audio_voice_record(root, args):
     _require_microphone(args["source"])
 
@@ -5170,7 +5600,12 @@ def _audio_voice_record(root, args):
                 at_ms=int(args.get("at_ms") or 0),
                 asset_id=args["asset_id"],
                 max_duration_ms=int(args["duration_ms"]),
-                label="Prise vocale importée")
+                label="Prise vocale importée",
+                punch_in_ms=int(args.get("punch_in_ms") or 0),
+                punch_out_ms=args.get("punch_out_ms"),
+                fade_ms=int(args.get("fade_ms") or 0),
+                normalize_rms_dbfs=args.get(
+                    "normalize_rms_dbfs"))
             record = {"kind": "voice", "source": "imported",
                       "synthetic": False, "created_at": _now(),
                       **take}
@@ -5216,7 +5651,18 @@ def _audio_multitrack_record(root, args):
                       "takes": takes,
                       "drift_ms": (max(durations)
                                    - min(durations))
-                      if durations else 0}
+                      if durations else 0,
+                      "matrix_id": 484,
+                      "matrix_promotable": True,
+                      "limite_fr": "484 borné : multipiste "
+                                   "depuis sources fournies "
+                                   "(gain/pan/offset/mixdown "
+                                   "mesurés), pas des entrées "
+                                   "micro simultanées."}
+            if args.get("mixdown"):
+                record["mixdown"] = _mixdown_takes(
+                    bundle, doc, takes, args["tracks"],
+                    int(args.get("at_ms") or 0))
             doc.setdefault("audio_recordings", []).append(record)
             return {"recording": record,
                     "note_fr": "Prises réelles importées posées "

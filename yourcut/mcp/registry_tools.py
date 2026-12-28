@@ -226,7 +226,8 @@ PUBLISH_CONNECTOR_REFUSALS: Mapping[str, str] = {
 _PRESET_IDS = [p.id for p in list_presets()]
 _QA_PRESET_IDS = ["podcast-audio", "shorts-1080x1920-30"]
 # Lot36 (894-900) : plateformes de paquet local (aucun envoi).
-_PLATFORMS = ["youtube", "tiktok", "instagram", "instagram_reels",
+_PLATFORMS = ["youtube", "youtube_shorts", "tiktok",
+              "instagram", "instagram_reels",
               "facebook", "facebook_reels", "x", "linkedin",
               "vimeo", "twitch", "other"]
 _ID = {"type": "string", "minLength": 1, "maxLength": 128,
@@ -350,7 +351,8 @@ TOOL_SPECS: list[dict[str, Any]] = [
                    "library": {"type": "object"},
                    "total": {"type": "integer"}})),
     _spec("preset_list",
-          "Les 8 presets de livraison fermés (yourcut.export) + "
+          "Les 13 presets de livraison fermés (yourcut.export, "
+          "dont 5 plateforme wave6 publication) + "
           "presets utilisateur du store local (preset_create, "
           "source=user, conteneurs mp4/webm/mov/mkv/ogg/mxf, "
           "hevc/av1/theora + ac3/vorbis/opus lot wave45, "
@@ -594,8 +596,16 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "paquet ou plan_hash après), calendar (914), queue "
           "(915, at=instant), errors (917), retry (918, "
           "plan_hash+attempt), accounts (902/903 comptes/chaînes "
-          "déclarés, connected=false). Lecture seule : aucun "
-          "compte plateforme n'est contacté.",
+          "déclarés, connected=false). Wave6 publication : "
+          "preview_plan accepte les mesures déclarées "
+          "(format/width/height/fps/duration_s/video_codec/"
+          "audio_codec/file_size) validées contre le paquet "
+          "plateforme 891-900 ; queue + simulate_instants "
+          "(≤24) simule la file locale, calendar ajoute les "
+          "semaines ISO, retry + simulate_from simule la "
+          "chronologie backoff — simulations locales, sent=false, "
+          "aucun envoi. Lecture seule : aucun compte plateforme "
+          "n'est contacté.",
           _input({"project_id": _ID, "limit": _LIMIT,
                   "analysis": {"type": "string",
                                "enum": ["local", "tracking",
@@ -638,8 +648,38 @@ TOOL_SPECS: list[dict[str, Any]] = [
                           "visibility": {
                               "type": "string",
                               "enum": ["private", "unlisted",
-                                       "public"]}}},
+                                       "public"]},
+                          # Wave6 : mesures déclarées du plan
+                          # (validées paquet plateforme 912).
+                          "format": {"type": "string",
+                                     "enum": ["mp4", "mov",
+                                              "webm", "mkv"]},
+                          "width": {"type": "integer",
+                                    "minimum": 16,
+                                    "maximum": 7680},
+                          "height": {"type": "integer",
+                                     "minimum": 16,
+                                     "maximum": 7680},
+                          "fps": {"type": "number",
+                                  "minimum": 1,
+                                  "maximum": 240},
+                          "duration_s": {"type": "number",
+                                         "minimum": 0,
+                                         "maximum": 86400},
+                          "file_size": {"type": "integer",
+                                        "minimum": 0},
+                          "video_codec": {"type": "string",
+                                          "maxLength": 32},
+                          "audio_codec": {"type": "string",
+                                          "maxLength": 32}}},
                   "at": {"type": "string", "maxLength": 64},
+                  "simulate_instants": {
+                      "type": "array", "minItems": 1,
+                      "maxItems": 24,
+                      "items": {"type": "string",
+                                "maxLength": 64}},
+                  "simulate_from": {"type": "string",
+                                    "maxLength": 64},
                   "attempt": {"type": "integer", "minimum": 1,
                               "maximum": 10},
                   "max_attempts": {"type": "integer",
@@ -698,20 +738,35 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "noise_window_*/voice_window_*) et renvoyées dans "
           "measurements. Artefact WAV détaché (exports/) : pas "
           "posé sur la timeline ni enregistré comme asset. "
-          "Wave42 : separation_task separate_voice_music (532), "
-          "separate_instruments (533), extract_voice (534), "
-          "extract_music (535), extract_sfx (536) ou "
-          "speaker_identify (560) exige un moteur séparé "
-          "(Demucs/Spleeter, diarisation) absent/non branché : "
-          "refus typé engine_unavailable non promouvable avant "
-          "approbation, aucun stem simulé par filtre ffmpeg."
+          "Wave6 AUDIO-SEP : separation_task "
+          "separate_voice_music (532), separate_instruments "
+          "(533), extract_voice (534), extract_music (535), "
+          "extract_sfx (536) ou separate_sources (653) = "
+          "séparation locale réelle DSP non-IA (masque de "
+          "Wiener mid/side voix centrée/musique large + HPSS "
+          "bandes/percussif), stems WAV publiés dans exports/ "
+          "avec mesures (centre, reconstruction, corrélation) ; "
+          "separation_strength 0,5-2,5 (défaut 1,5) ; mono "
+          "refusé pour les tâches centre ; pas un moteur IA "
+          "type Demucs, limites dans measurements.warnings. "
+          "register_stems_as_timeline_assets=true (défaut "
+          "false, séparation seulement) enregistre aussi "
+          "chaque stem comme asset audio du projet "
+          "(media/stems/, révision +1, id renvoyé par stem) "
+          "utilisable sur la timeline ; aucun clip posé "
+          "automatiquement. "
+          "speaker_identify (560) reste un refus typé "
+          "engine_unavailable avant approbation."
           + _APPROVAL_NOTE,
           _input({"project_id": _ID, "asset_id": _ID,
                   "separation_task": {"type": "string", "enum": [
                       "restore_dialogue", "separate_voice_music",
                       "separate_instruments", "extract_voice",
                       "extract_music", "extract_sfx",
-                      "speaker_identify"]},
+                      "separate_sources", "speaker_identify"]},
+                  "separation_strength": _NUM(0.5, 2.5),
+                  "register_stems_as_timeline_assets":
+                      {"type": "boolean", "default": False},
                   "highpass_hz": _NUM(20, 150),
                   "hum_hz": {"type": "integer",
                              "enum": [0, 50, 60]},
@@ -771,7 +826,8 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "nette + hors-focus flouté, mask_asset_id = zone de "
           "focus déclarée, pas de carte de profondeur IA) / "
           "anamorphic (672, desqueeze_factor + streak "
-          "horizontal bleu, bokeh ovale non simulé) / "
+          "horizontal bleu + bokeh ovale anisotrope, "
+          "desqueeze appliqué aux pixels, wave6) / "
           "shoulder_sim (673, overscan oscillation lente) / "
           "handheld_sim (674, overscan tremblement rapide) / "
           "digital_zoom (677, zoom_factor, perte de résolution "
@@ -1060,10 +1116,14 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "motion_template 380 (catalogue fermé rendu animé), "
           "import_after_effects 381 (.aepx XML / Lottie JSON "
           "parsés bornés jamais exécutés, .aep binaire = refus "
-          "engine_unavailable, matrix_promotable=false), "
+          "engine_unavailable ; wave6 import_mode=timeline = "
+          "format ouvert Lottie/AE JSON/.aepx converti en "
+          "timeline clips + frames rendues, borné promouvable), "
           "dynamic_link 382 (empreinte SHA-256 + catalogue de "
-          "liens bundle, aucune app lancée, "
-          "matrix_promotable=false), animation_library 383 "
+          "liens bundle, aucune app lancée ; wave6 watch_mode="
+          "register/poll/status = watch polling confiné, aperçu "
+          "régénéré versionné, borné promouvable), "
+          "animation_library 383 "
           "(catalogue cherchable + preset appliqué animé), "
           "realtime_preview 384 (proxy CPU échelle réduite, "
           "ms/frame mesurés). Rendu local PIL déterministe."
@@ -1315,7 +1375,14 @@ TOOL_SPECS: list[dict[str, Any]] = [
                           "preset_id": {"type": "string",
                                         "maxLength": 64},
                           "budget": {"type": "string", "enum": [
-                              "draft", "balanced", "full"]}},
+                              "draft", "balanced", "full"]},
+                          "import_mode": {"type": "string",
+                                          "enum": ["composition",
+                                                   "timeline"]},
+                          "watch_mode": {"type": "string",
+                                         "enum": ["register",
+                                                  "poll",
+                                                  "status"]}},
                       "required": ["action"],
                       "additionalProperties": False},
                   "composition_elements": {
@@ -1499,20 +1566,26 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "+ cas scale_factor ; rendus locaux non-IA étiquetés "
           "matrix_promotable=false, background_color/asset_ids[0] "
           "= fond de remplacement. "
-          "Lot wave2-y02 fallback local réel (aucun nouvel "
-          "outil, aucun cloud/modèle) : video_generate_text "
-          "594 / image_generate 600 / animation_generate 601 "
-          "procédural seedé par text, video_generate_image "
-          "595 Ken Burns, video_generate_video 596 variante "
-          "stylisée, video_generate_complementary 597 B-roll "
-          "aux couleurs mesurées, video_extend 598 ping-pong "
-          "jusqu'à duration_s, old_video_restore 647 "
-          "débruitage ffmpeg mesuré, colorize_bw 648 LUT "
-          "locale saturation mesurée ; ai_lipsync_create 609 "
-          "= refus typé non promouvable avant approbation. "
-          "Artefacts bundle mesurés, non-IA étiquetés, "
-          "promotable_fallback_local=true, "
-          "matrix_promotable=false. "
+          "Lot wave6 GENERATION génération locale "
+          "procédurale réelle (aucun nouvel outil, aucune IA "
+          "cloud, aucun modèle) : video_generate_text 594 / "
+          "image_generate 600 / animation_generate 601 scène "
+          "interprétée par mots-clés FR/EN de text, animée, "
+          "mouvement mesuré ; video_generate_image 595 vidéo "
+          "Ken Burns zoom+pan mouvement mesuré ; "
+          "video_generate_video 596 variante stylisée écart "
+          "mesuré ; video_generate_complementary 597 B-roll "
+          "à la palette dominante mesurée ; video_extend 598 "
+          "extension boucle ping-pong jusqu'à duration_s "
+          "mesurée ; ces 7 IDs matrix_promotable=true borné "
+          "libellé génération locale procédurale pas IA "
+          "cloud. old_video_restore 647 débruitage ffmpeg "
+          "mesuré et colorize_bw 648 LUT locale restent "
+          "matrix_promotable=false ; ai_lipsync_create 609 "
+          "= refus typé non promouvable avant approbation "
+          "(aucune synchronisation labiale réelle sans "
+          "modèle visage local). Artefacts bundle mesurés, "
+          "non-IA étiquetés, promotable_fallback_local=true. "
           "Lot wave2-z09 fallback local réel (aucun nouvel "
           "outil, aucun modèle) : audio_separate_voice_music "
           "532 / audio_separate_instruments 533 bandes+HPSS / "
@@ -1532,7 +1605,28 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "frame-diff, generative_fill_local 643 diffusion "
           "boîte box_* extérieur inchangé. Non-IA étiquetés, "
           "matrix_promotable=false ; 557/559/609/625/626 "
-          "restent refus moteur séparé, 628 déjà prouvé."
+          "restent refus moteur séparé, 628 déjà prouvé. "
+          "Lot wave6 agents (aucun nouvel outil, agents locaux "
+          "déterministes non-LLM EXÉCUTÉS après approbation, "
+          "résultat persisté + mesures relues) : "
+          "agent_director_run 659 découpage 3 actes timeline "
+          "persistée + storyboard, agent_editor_run 660 "
+          "silences mesurés retirés timeline contiguë, "
+          "agent_colorist_run 661 balance des blancs mesurée "
+          "image corrigée + effet color persisté, "
+          "agent_sound_design_run 662 gain RMS + SFX synthétisé "
+          "mix WAV remesuré + piste SFX, "
+          "agent_verification_run 664 contrôles fichiers/hash/"
+          "timeline exécutés verdict + rapport artefact, "
+          "agents_orchestrate_run 665 agent_tasks rôles fermés "
+          "triés puis exécutés séquentiellement (agent_approval_"
+          "mode=single défaut : une approbation pour la liste "
+          "figée ; per_task optionnel : approved_agent_task_ids "
+          "sélection exacte par tâche couverte par l'approbation "
+          "signée, tâches non approuvées non exécutées "
+          "skipped_not_approved, dépendance non approuvée "
+          "refusée avant approbation ; captions 663 refusé). "
+          "text = brief réalisateur optionnel."
           + _APPROVAL_NOTE,
           _input({"project_id": _ID,
                   "platform": {"type": "string",
@@ -1580,7 +1674,36 @@ TOOL_SPECS: list[dict[str, Any]] = [
                       "actions_activity_local",
                       "generative_fill_local",
                       "audio_separate_sources",
-                      "agent_captions_plan"]},
+                      "agent_captions_plan",
+                      "agent_director_run", "agent_editor_run",
+                      "agent_colorist_run",
+                      "agent_sound_design_run",
+                      "agent_verification_run",
+                      "agents_orchestrate_run"]},
+                  "agent_tasks": {
+                      "type": "array", "maxItems": 32,
+                      "items": {
+                          "type": "object",
+                          "properties": {
+                              "task_id": _ID,
+                              "role": {"type": "string", "enum": [
+                                  "director", "editor", "colorist",
+                                  "sound", "captions",
+                                  "verification"]},
+                              "depends_on": {
+                                  "type": "array", "maxItems": 32,
+                                  "items": _ID},
+                              "summary_fr": {"type": "string",
+                                             "maxLength": 300}},
+                          "required": ["task_id", "role"],
+                          "additionalProperties": False}},
+                  "agent_approval_mode": {
+                      "type": "string",
+                      "enum": ["single", "per_task"],
+                      "default": "single"},
+                  "approved_agent_task_ids": {
+                      "type": "array", "maxItems": 32,
+                      "items": _ID},
                   "asset_id": _ID,
                   "asset_ids": {"type": "array", "maxItems": 50,
                                 "items": _ID},
@@ -1657,17 +1780,67 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "texte du script exact aligné sur les timestamps mot. "
           "Lot wave2-z06 : mode=text_sync_voice + script_text = "
           "fallback local enveloppe d'énergie WAV (asset audio "
-          "WAV), mots + SRT mesurés, sans faster-whisper."
+          "WAV), mots + SRT mesurés, sans faster-whisper. "
+          "Lot wave6 transcription (557/559/560/569/570/663/608/"
+          "1305) : mode=supplied_transcript + transcript_segments "
+          "fournis (start_ms/end_ms/text/speaker) = pipeline "
+          "complet sans moteur ASR (aucun présent mesuré, rien "
+          "installé/cloud) : transcript normalisé automatic=false, "
+          "locuteurs agrégés sans biométrie (560), cues découpées "
+          "SRT+VTT+QA (569/570), plan agent (663), doublage "
+          "dictionnaire FR->EN + flite par segment si "
+          "dubbing_target_language=en ou task=ai_dubbing (608), "
+          "fournisseurs mesurés transcription_provider (1305 : "
+          "supplied seul disponible, faster_whisper_local/"
+          "whisper_cpp/vosk_local/external_byok refusés typés "
+          "avant approbation si non provisionnés, aucune clé en "
+          "paramètre). task étendue : speaker_identify, "
+          "agent_captions, ai_dubbing, provider_integration "
+          "(supplied_transcript seulement ; mode=captions "
+          "automatique reste engine_unavailable non promu). "
+          "matrix_promotable=false pour les 8 IDs."
           + _APPROVAL_NOTE,
           _input({"project_id": _ID, "asset_id": _ID,
                   "task": {"type": "string", "enum": [
                       "transcribe", "speech_recognize",
-                      "captions_generate", "captions_auto"]},
+                      "speaker_identify", "captions_generate",
+                      "captions_auto", "agent_captions",
+                      "ai_dubbing", "provider_integration"]},
                   "script_asset_id": _ID,
                   "mode": {"type": "string", "enum": [
                       "captions", "auto_edit", "transcript_edit",
                       "hesitations", "repetitions",
-                      "text_sync_voice"]},
+                      "text_sync_voice", "supplied_transcript"]},
+                  "transcription_provider": {
+                      "type": "string", "enum": [
+                          "supplied", "faster_whisper_local",
+                          "whisper_cpp", "vosk_local",
+                          "external_byok"]},
+                  "transcript_segments": {
+                      "type": "array", "maxItems": 2000,
+                      "items": {"type": "object",
+                                "properties": {
+                                    "start_ms": {
+                                        "type": "integer",
+                                        "minimum": 0},
+                                    "end_ms": {
+                                        "type": "integer",
+                                        "minimum": 1},
+                                    "text": {"type": "string",
+                                             "minLength": 1,
+                                             "maxLength": 2000},
+                                    "speaker": {
+                                        "type": "string",
+                                        "maxLength": 64}},
+                                "required": ["start_ms", "end_ms",
+                                             "text"],
+                                "additionalProperties": False}},
+                  "include_speaker_labels": {"type": "boolean"},
+                  "max_chars_per_cue": {"type": "integer",
+                                        "minimum": 20,
+                                        "maximum": 120},
+                  "dubbing_target_language": {
+                      "type": "string", "enum": ["en"]},
                   "script_text": {"type": "string",
                                   "maxLength": 50000},
                   "words": {"type": "array", "maxItems": 5000,
@@ -1720,9 +1893,12 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "anglais seulement, aucun cloud) ; purpose=narration "
           "ajoute divulgation voix IA + segments ; "
           "engine=clone_authorized (606) exige "
-          "reference_asset_id + voice_profile_id et refuse "
-          "honnêtement sans consentement signé et runner Pocket "
-          "provisionnés par l'hôte. task=ai_dubbing (608) : "
+          "reference_asset_id + voice_profile_id ; wave6 avec "
+          "consent_asset_id (+source_asset_id) = porte "
+          "d'autorisation liée au hash + mesure F0/spectrale, "
+          "aucun audio cloné sans consentement signé vérifié "
+          "par l'hôte et runner Pocket (absents : non promu). "
+          "Sans consent_asset_id, refus honnête. task=ai_dubbing (608) : "
           "refus typé engine_unavailable, chaîne de doublage "
           "absente." + _APPROVAL_NOTE,
           _input({"project_id": _ID,
@@ -1745,6 +1921,8 @@ TOOL_SPECS: list[dict[str, Any]] = [
                       "voice", "narration"]},
                   "reference_asset_id": _ID,
                   "voice_profile_id": _ID,
+                  "consent_asset_id": _ID,
+                  "source_asset_id": _ID,
                   "language": {"type": "string",
                                "pattern": r"^[a-z]{2}(-[A-Z]{2})?$"},
                   "speed": _NUM(0.5, 2),
@@ -1925,7 +2103,14 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "local, aucun envoi réseau, statut package_prepared avec "
           "published=false ; l'utilisateur téléverse manuellement. "
           "L'envoi direct exigera connecteur hôte + step-up en ligne "
-          "(yourcut.publish.approve, fermé hors-ligne)."
+          "(yourcut.publish.approve, fermé hors-ligne). Wave6 "
+          "publication 891-900 : paquet par plateforme (youtube, "
+          "youtube_shorts, tiktok, instagram, instagram_reels, "
+          "facebook, facebook_reels, x, linkedin, vimeo, twitch, "
+          "other) avec preset dédié, format/dimensions/codecs/fps/"
+          "durée mesurés ffprobe et métadonnées validés avant "
+          "approbation (package_validation figé au paquet) ; "
+          "refus typé si hors paquet, aucun recadrage silencieux."
           + _APPROVAL_NOTE,
           _input({"project_id": _ID,
                   # Vague 9 : render_create rend render_<hex>,
@@ -3259,7 +3444,9 @@ _WRITE_DEFAULTS = {
         "separation_task": "restore_dialogue",
         "highpass_hz": 70.0, "hum_hz": 50, "hum_harmonics": 3,
         "declick": True, "noise_reduction_db": 18.0,
-        "leveler": False, "debreath_strength": 0.0},
+        "leveler": False, "debreath_strength": 0.0,
+        "separation_strength": 1.5,
+        "register_stems_as_timeline_assets": False},
     "audio_normalize_create": {"target_lufs": -14.0,
                                "true_peak_dbtp": -1.0},
     "thumbnail_generate": {"width": 1280, "format": "png",
@@ -3307,7 +3494,10 @@ _WRITE_DEFAULTS = {
                           "pause_threshold_ms": 700,
                           "remove_hesitations": False,
                           "remove_repetitions": False,
-                          "noise_db": -50.0, "min_silence_s": 0.8},
+                          "noise_db": -50.0, "min_silence_s": 0.8,
+                          "transcription_provider": "supplied",
+                          "include_speaker_labels": True,
+                          "max_chars_per_cue": 84},
     "voice_synthesize": {"task": "synthesize", "speed": 1.0,
                          "engine": "kokoro", "purpose": "voice"},
     "audio_session_create": {"name": "Session YourCut",
@@ -3693,20 +3883,43 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
     elif name in ("audio_dialogue_restore_create",
                   "audio_normalize_create"):
         if name == "audio_dialogue_restore_create" and params.get(
-                "separation_task", "restore_dialogue") != \
-                "restore_dialogue":
-            # Wave42 532-536/560 : moteur séparé absent/non branché,
-            # refus typé avant approbation, jamais un faux stem.
+                "separation_task", "restore_dialogue") == \
+                "speaker_identify":
+            # 560 locuteurs : moteur séparé absent, refus typé
+            # avant approbation (wave42 inchangé pour 560).
             from yourcut.mcp.wave42_engines import refusal_message
             raise CanonicalToolError(
                 "engine_unavailable",
                 refusal_message(params["separation_task"]))
+        if name == "audio_dialogue_restore_create" and params.get(
+                "register_stems_as_timeline_assets") and params.get(
+                "separation_task", "restore_dialogue") == \
+                "restore_dialogue":
+            # Amélioration bornée audiosep : l'enregistrement en
+            # assets timeline ne vise que les stems de séparation,
+            # refus typé avant approbation sinon.
+            raise _invalid(
+                "audio_dialogue_restore_create : "
+                "register_stems_as_timeline_assets seulement "
+                "avec une separation_task de séparation "
+                "(532-536/653), pas restore_dialogue")
         assets["source"] = _resolve_asset(
             bundle, doc, params["asset_id"], ("audio", "video"))
         if not _probe(assets["source"][2]).audio_codec:
             raise CanonicalToolError(
                 "media_unreadable", "Asset sans piste audio.")
         if name == "audio_dialogue_restore_create":
+            # Wave6 AUDIO-SEP : tâches centre = stéréo requise,
+            # refus typé avant approbation si mono.
+            from yourcut.mcp.audiosep_wave6 import (
+                STEREO_TASKS, audio_channels)
+            if params.get("separation_task") in STEREO_TASKS \
+                    and audio_channels(assets["source"][2]) < 2:
+                raise CanonicalToolError(
+                    "stereo_required",
+                    "Séparation centre (532/534/535/653) : "
+                    "source stéréo requise, asset mono refusé "
+                    "avant approbation, rien n'a été produit.")
             bound = _probe(assets["source"][2]).duration_s
             _explicit_window(params, "noise", bound, name)
             _explicit_window(params, "voice", bound, name)
@@ -4207,12 +4420,35 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
                 f"{params['preset_id']} (le catalogue fermé est "
                 "insupprimable).")
     elif name == "publish_metadata_generate":
+        if (params.get("agent_approval_mode") is not None
+                or params.get("approved_agent_task_ids")
+                is not None) and params.get("ai_operation") != \
+                "agents_orchestrate_run":
+            raise _invalid(
+                "agent_approval_mode/approved_agent_task_ids : "
+                "réservés à agents_orchestrate_run (665).")
         if params.get("ai_operation"):
             # Lots 33/43 : validation complète avant demande
             # (assets confinés/hash, moteurs locaux sondés) ;
             # choix dérivés figés (ai_frozen/separate_frozen).
             # Lot 43 : refus moteur séparé émis ici, avant toute
             # demande d'approbation.
+            from yourcut.mcp.agents_wave6 import (
+                OPERATIONS as _WAVE6_OPS)
+            if params["ai_operation"] in _WAVE6_OPS:
+                from yourcut.mcp.agents_wave6 import (
+                    AgentWave6Error,
+                    validate_operation as _validate_wave6)
+                try:
+                    assets.update(_validate_wave6(
+                        params, doc,
+                        lambda aid, kinds: _resolve_asset(
+                            bundle, doc, aid, kinds),
+                        _probe))
+                except AgentWave6Error as exc:
+                    raise CanonicalToolError(
+                        exc.code, exc.message_fr) from exc
+                return bundle, doc, assets
             from yourcut.mcp.local_fallback_wave2_z09 import (
                 OPERATIONS as _Z09_OPS)
             if params["ai_operation"] in _Z09_OPS:
@@ -4344,12 +4580,16 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
         # pré-vol métadonnées seul dit tel quel (compat artefacts
         # anciens, hash déjà revérifié ci-dessus).
         _dur = _width = _height = None
+        _fps = _vcodec = _acodec = None
         _probed = True
         try:
             _probe_report = _probe(_vpath)
             _dur = _probe_report.duration_s
             _width, _height = (_probe_report.width,
                                _probe_report.height)
+            _fps = _probe_report.fps
+            _vcodec = _probe_report.video_codec
+            _acodec = _probe_report.audio_codec
         except CanonicalToolError:
             _probed = False
             try:
@@ -4375,7 +4615,37 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
             "duration_s": round(_dur, 3)
             if isinstance(_dur, (int, float)) else None,
             "width": _width, "height": _height,
+            "fps": _fps, "video_codec": _vcodec,
+            "audio_codec": _acodec,
             "file_size": _vsize, "probed": _probed}
+        # Wave6 publication 891-900 : métadonnées + format/
+        # dimensions/codecs/fps/durée mesurés validés contre le
+        # paquet plateforme dédié, refus avant approbation.
+        from yourcut.mcp.publish_wave6 import (
+            Wave6Error, package_spec, validate_measured,
+            validate_metadata)
+        try:
+            validate_metadata(params)
+            _validation = validate_measured(
+                params["platform"], {
+                    "format": _vfmt, "width": _width,
+                    "height": _height, "fps": _fps,
+                    "duration_s": _dur, "video_codec": _vcodec,
+                    "audio_codec": _acodec,
+                    "file_size": _vsize})
+        except Wave6Error as exc:
+            raise CanonicalToolError(exc.code, exc.message_fr) \
+                from None
+        if _validation["issues"]:
+            raise CanonicalToolError(
+                "platform_limit_exceeded",
+                "Paquet " + params["platform"] + " refusé avant "
+                "approbation : " + " ; ".join(
+                    _validation["issues"])
+                + ". Rien n'est préparé ni envoyé.")
+        _validation["probed"] = _probed
+        assets["package_validation"] = _validation
+        assets["package_spec"] = package_spec(params["platform"])
         if not _probed:
             assets["preflight"]["warnings_fr"] = [
                 "Artefact non sondable par ffprobe : pré-vol "
@@ -4523,6 +4793,36 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
             assets["script"] = _resolve_asset(
                 bundle, doc, params["script_asset_id"],
                 ("captions", "texte", "text"))
+        if params.get("mode") == "supplied_transcript":
+            # Lot wave6 transcription : pipeline depuis segments
+            # fournis, validé (fournisseur, bornes média mesurées,
+            # ordre/locuteurs, flite si doublage) avant approbation.
+            from yourcut.mcp.transcription_wave6 import (
+                TranscriptionError, validate_supplied)
+            probe = _probe(assets["source"][2])
+            if not probe.audio_codec:
+                raise CanonicalToolError(
+                    "media_unreadable", "Asset sans piste audio.")
+            try:
+                validate_supplied(
+                    params, int(round(probe.duration_s * 1000)))
+            except TranscriptionError as exc:
+                raise CanonicalToolError(
+                    exc.code, exc.message_fr) from exc
+            return bundle, doc, assets
+        if params.get("mode", "captions") == "captions" and \
+                params.get("task") not in (
+                    "transcribe", "speech_recognize",
+                    "captions_generate", "captions_auto"):
+            # 560/663/608/1305 automatiques : moteur séparé absent.
+            raise CanonicalToolError(
+                "engine_unavailable",
+                f"task={params.get('task')} automatique : moteur "
+                f"séparé non provisionné sur cette machine "
+                f"(aucun ASR local mesuré) ; utiliser "
+                f"mode=supplied_transcript avec "
+                f"transcript_segments fournis. Non promu, "
+                f"aucun cloud.")
         if params.get("mode") == "text_sync_voice":
             # Lot wave2-z06 (421) : fallback local, WAV + script
             # exact validés avant approbation, aucun probe externe.
@@ -4608,6 +4908,25 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
             assets["reference"] = _resolve_asset(
                 bundle, doc, params["reference_asset_id"],
                 ("audio",))
+            if params.get("consent_asset_id"):
+                # Wave6 606 : porte + mesure, aucun audio cloné.
+                assets["consent"] = _resolve_asset(
+                    bundle, doc, params["consent_asset_id"],
+                    ("texte", "preset", "captions"))
+                if params.get("source_asset_id"):
+                    assets["source"] = _resolve_asset(
+                        bundle, doc, params["source_asset_id"],
+                        ("audio",))
+                from yourcut.mcp.voix_ae_wave6 import (
+                    VoixAeError, validate_clone_consent)
+                try:
+                    assets["consent_info"] = validate_clone_consent(
+                        assets["consent"][2], assets["reference"][2],
+                        params["voice_profile_id"])
+                except VoixAeError as exc:
+                    raise CanonicalToolError(
+                        exc.code, exc.message_fr) from None
+                return bundle, doc, assets
             raise CanonicalToolError(
                 "engine_unavailable",
                 "Clonage vocal refusé honnêtement : il exige un "
@@ -4698,6 +5017,129 @@ def _publish_artifact(bundle: Path, tool: str, params: dict,
         json.dumps(sidecar, ensure_ascii=False, indent=2),
         encoding="utf-8")
     return artifact
+
+
+def _register_stem_timeline_assets(bundle: Path, params: dict,
+                                   stem_files: list,
+                                   artifacts: list) -> tuple:
+    """Enregistre les stems comme assets audio du projet.
+
+    Amélioration bornée audiosep (optionnel, défaut non) : copie
+    atomique vérifiée par hash sous ``media/stems/<sha256>.wav``,
+    entrée ``assets[]`` kind audio/audio_only avec probe de
+    provenance, révision +1. Aucun clip posé automatiquement :
+    les assets sont utilisables sur la timeline (plan/asset_list),
+    sans doublon audio surprise. Le document est relu sur disque
+    et la révision revérifiée avant écriture (la séparation peut
+    durer) ; conflit = refus typé, stems exports/ déjà publiés
+    restent des artefacts détachés déclarés.
+    Retourne ``(ids par nom de stem, nouvelle révision)``.
+    """
+    doc_path = bundle / "yourcut.json"
+    try:
+        doc = json.loads(doc_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise CanonicalToolError(
+            "project_unreadable",
+            "Projet illisible avant enregistrement des stems : "
+            f"{exc}") from None
+    if not isinstance(doc, dict) \
+            or doc.get("project_id") != params["project_id"]:
+        raise CanonicalToolError(
+            "project_not_found",
+            "Projet incohérent avant enregistrement des stems.")
+    _check_revision(doc, params["expected_revision"])
+    stems_dir = bundle / "media" / "stems"
+    stems_dir.mkdir(parents=True, exist_ok=True)
+    if stems_dir.is_symlink():
+        raise CanonicalToolError(
+            "asset_offline",
+            "Dossier media/stems symbolique refusé.")
+    assets = doc.get("assets")
+    if not isinstance(assets, list):
+        assets = []
+        doc["assets"] = assets
+    by_id = {a.get("id"): a for a in assets
+             if isinstance(a, dict)}
+    ids = {}
+    for (stem_name, stem_path, stats), artifact in zip(
+            stem_files, artifacts):
+        digest = artifact["sha256"].removeprefix("sha256:")
+        if _sha256_file(stem_path) != digest:
+            raise CanonicalToolError(
+                "asset_hash_mismatch",
+                f"Stem {stem_name} altéré avant enregistrement : "
+                "refusé.")
+        relative = f"media/stems/{digest}.wav"
+        target = bundle / relative
+        if target.is_symlink():
+            raise CanonicalToolError(
+                "asset_offline",
+                f"Cible stem {stem_name} symbolique refusée.")
+        if not target.is_file() or _sha256_file(target) != digest:
+            fd, tmp_name = tempfile.mkstemp(
+                dir=stems_dir, prefix=".tmp-stem-")
+            try:
+                with os.fdopen(fd, "wb") as out, \
+                        stem_path.open("rb") as src:
+                    shutil.copyfileobj(src, out)
+                os.replace(tmp_name, target)
+            except BaseException:
+                Path(tmp_name).unlink(missing_ok=True)
+                raise
+        asset_id = f"asset_stem_{stem_name}_{digest[:16]}"
+        entry = {
+            "id": asset_id, "kind": "audio", "audio_only": True,
+            "display_name": f"Stem {stem_name} "
+                            f"({params['separation_task']})",
+            "sha256": digest, "paths": [relative],
+            "probe": {"source": "audiosep_wave6",
+                      "separation_task":
+                          params["separation_task"],
+                      "stem": stem_name,
+                      "source_asset_id": params["asset_id"],
+                      "artifact_id": artifact["artifact_id"],
+                      "sample_rate": 32000, "channels": 2,
+                      **stats}}
+        existing = by_id.get(asset_id)
+        if existing is None:
+            assets.append(entry)
+            by_id[asset_id] = entry
+        elif existing.get("sha256", "").removeprefix(
+                "sha256:") != digest:
+            raise CanonicalToolError(
+                "asset_hash_mismatch",
+                f"Asset stem {stem_name} déjà présent avec un "
+                "autre hash : refusé.")
+        else:
+            existing.update(entry)
+        ids[stem_name] = asset_id
+    revision = doc.get("revision")
+    new_revision = revision + 1 if isinstance(revision, int) \
+        and not isinstance(revision, bool) else revision
+    doc["revision"] = new_revision
+    history = doc.get("history")
+    if isinstance(history, dict):
+        operations = history.get("operations")
+        if not isinstance(operations, list):
+            operations = []
+            history["operations"] = operations
+        operations.append({
+            "id": f"op_audiosep_stems_{new_revision}",
+            "revision_after": new_revision,
+            "label": "Stems audiosep enregistrés comme assets "
+                     "timeline",
+            "created_at": datetime.now(timezone.utc).isoformat()})
+    fd, tmp_name = tempfile.mkstemp(
+        dir=bundle, prefix=".tmp-yourcut-")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as out:
+            json.dump(doc, out, ensure_ascii=False, indent=1)
+        os.replace(tmp_name, doc_path)
+    except BaseException:
+        Path(tmp_name).unlink(missing_ok=True)
+        raise
+    return ids, new_revision
 
 
 def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
@@ -5331,6 +5773,22 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
         publish = lambda produced, kind, fmt, measurements: \
             _publish_artifact(bundle, short, params, produced,
                               kind, fmt, measurements)
+        from yourcut.mcp.agents_wave6 import (
+            OPERATIONS as _WAVE6_OPS)
+        if params["ai_operation"] in _WAVE6_OPS:
+            from yourcut.mcp.agents_wave6 import (
+                AgentWave6Error,
+                execute_operation as _execute_wave6)
+            work = Path(tempfile.mkdtemp(dir=jobs_root,
+                                         prefix="wave6-"))
+            try:
+                outcome = _execute_wave6(
+                    params, bundle, _doc, assets, work, publish)
+            except AgentWave6Error as exc:
+                raise CanonicalToolError(
+                    exc.code, exc.message_fr) from exc
+            return {"project_id": project_id, **outcome,
+                    "params": params}
         if params["ai_operation"] in _Z09_OPS:
             from yourcut.mcp.local_fallback_wave2_z09 import (
                 LocalFallbackError as _Z09Error,
@@ -5401,6 +5859,108 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
             "json", {"platform": params["platform"]})
         return {"project_id": project_id, "artifact": artifact,
                 "metadata": metadata, "params": params}
+
+    if short == "captions_generate" and params.get(
+            "mode") == "supplied_transcript":
+        # Lot wave6 transcription : artefacts JSON+SRT+VTT
+        # (+ WAV doublé si demandé), hash relus, rien appliqué.
+        from yourcut.mcp.transcription_wave6 import (
+            TASK_IDS, TranscriptionError, build_pipeline,
+            detect_providers, dub_supplied, render_srt,
+            render_vtt, validate_supplied)
+        duration_ms = int(round(
+            _probe(assets["source"][2]).duration_s * 1000))
+        try:
+            segments = validate_supplied(params, duration_ms)
+            pipeline = build_pipeline(
+                segments,
+                max_chars_per_cue=params["max_chars_per_cue"])
+        except TranscriptionError as exc:
+            raise CanonicalToolError(
+                exc.code, exc.message_fr) from exc
+        task = params.get("task") or "captions_generate"
+        labels = bool(params.get("include_speaker_labels")) and \
+            len(pipeline["speakers"]) > 1
+        jobs_root = root / ".yourcut-mcp" / "engine-jobs"
+        jobs_root.mkdir(parents=True, exist_ok=True)
+        work = Path(tempfile.mkdtemp(dir=jobs_root,
+                                     prefix="wave6-transcription-"))
+        result = {
+            "schema": "yourcut.supplied-transcript/1",
+            "task": task, "matrice_id": TASK_IDS[task],
+            "matrix_ids": [557, 559, 560, 569, 570, 663, 608,
+                           1305],
+            "asset_id": params["asset_id"],
+            "duration_ms": duration_ms,
+            "language": params["language"],
+            "provider": "supplied", "automatic": False,
+            "matrix_promotable": False,
+            "providers": detect_providers(params["model"]),
+            "segments": segments, **pipeline,
+            "limits_fr": [
+                "Transcription fournie, pas automatique : aucun "
+                "moteur ASR local présent/provisionné mesuré "
+                "(faster-whisper/whisper.cpp/vosk absents), "
+                "rien installé ni envoyé au cloud ; 557/559/"
+                "569/570 automatiques non promus.",
+                "Locuteurs = étiquettes fournies agrégées, "
+                "aucune identification biométrique (560).",
+                "Temps de mots interpolés estimés depuis les "
+                "segments, pas mesurés sur la voix.",
+                "Doublage éventuel : dictionnaire FR->EN borné "
+                "+ voix flite prédéfinie, aucun clonage ni "
+                "synchronisation labiale (608).",
+                "Rien posé sur la timeline : relecture humaine "
+                "puis plan approuvé (663)."]}
+        dubbing = None
+        dubbed_path = None
+        if task == "ai_dubbing" or params.get(
+                "dubbing_target_language"):
+            try:
+                dubbed_path, dubbing = dub_supplied(
+                    assets["source"][2], segments, work,
+                    duration_ms)
+            except TranscriptionError as exc:
+                raise CanonicalToolError(
+                    exc.code, exc.message_fr) from exc
+            result["dubbing"] = dubbing
+        artifacts = []
+        produced = work / "transcription_fournie.json"
+        produced.write_text(json.dumps(
+            result, ensure_ascii=False, indent=2),
+            encoding="utf-8")
+        artifact = _publish_artifact(
+            bundle, short, params, produced,
+            "supplied_transcript", "json",
+            {"task": task, "matrice_id": TASK_IDS[task],
+             "cues": pipeline["qa"]["cues"],
+             "automatic": False})
+        artifacts.append(artifact)
+        for fmt, text, kind in (
+                ("srt", render_srt(pipeline["cues"],
+                                   speaker_labels=labels),
+                 "supplied_captions_srt"),
+                ("vtt", render_vtt(pipeline["cues"],
+                                   speaker_labels=labels),
+                 "supplied_captions_vtt")):
+            path = work / f"sous_titres_fournis.{fmt}"
+            path.write_text(text, encoding="utf-8")
+            artifacts.append(_publish_artifact(
+                bundle, short, params, path, kind, fmt,
+                {"cues": pipeline["qa"]["cues"]}))
+        if dubbed_path is not None:
+            artifacts.append(_publish_artifact(
+                bundle, short, params, dubbed_path,
+                "supplied_dubbed_audio", "wav",
+                {"duration_s": dubbing["output_duration_s"],
+                 "rms": dubbing["output_rms"],
+                 "coverage": dubbing[
+                     "translation_coverage"]}))
+        return {"project_id": project_id, "artifact": artifact,
+                "artifacts": artifacts, **result,
+                "caption_count": pipeline["qa"]["cues"],
+                "captions": pipeline["cues"][:200],
+                "params": params}
 
     if short == "captions_generate" and params.get(
             "mode") == "text_sync_voice":
@@ -5591,6 +6151,25 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
                 "params": params}
 
     if short == "voice_synthesize" and params.get(
+            "engine") == "clone_authorized":
+        # Wave6 606 : mesure réelle, aucun audio cloné (non promu).
+        from yourcut.mcp.voix_ae_wave6 import clone_gate_measure
+        jobs_root = root / ".yourcut-mcp" / "engine-jobs" / "voice"
+        jobs_root.mkdir(parents=True, exist_ok=True)
+        work = Path(tempfile.mkdtemp(dir=jobs_root,
+                                     prefix="clone-gate-"))
+        produced, fmt, measurements = clone_gate_measure(
+            assets.get("consent_info") or {},
+            assets["reference"][2],
+            assets["source"][2] if assets.get("source") else None,
+            work)
+        artifact = _publish_artifact(
+            bundle, short, params, produced,
+            "voice_clone_gate", fmt, measurements)
+        return {"project_id": project_id, "artifact": artifact,
+                "measurements": measurements, "params": params}
+
+    if short == "voice_synthesize" and params.get(
             "engine") == "local_formant":
         # Lot wave50-15 (604/605) : voix/narration locale flite.
         from yourcut.mcp.ai_generate_ops import (
@@ -5714,6 +6293,10 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
             "plan_hash": plan_hash, "prepared_at": prepared_at,
             # Lot36 (920) : pré-vol limites figé dans le paquet.
             "preflight": assets.get("preflight"),
+            # Wave6 : paquet plateforme + validation mesurée.
+            "package_spec": assets.get("package_spec"),
+            "package_validation":
+                assets.get("package_validation"),
             "limits_note_fr": "Bornes prudentes paquet local, "
                               "acceptation plateforme non "
                               "promise ; revérifier la doc "
@@ -5735,6 +6318,8 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
                 "hashtags": metadata["hashtags"],
                 "visibility": metadata["visibility"],
                 "preset_id": metadata["preset_id"],
+                "package_validation":
+                    assets.get("package_validation"),
                 "project_revision": str(
                     params["expected_revision"]),
                 "artifact_id": params["artifact_id"],
@@ -5829,6 +6414,9 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
                 "source_artifact_id": params["artifact_id"],
                 "file_sha256": file_hash, "metadata": metadata,
                 "preflight": assets.get("preflight"),
+                "package_spec": assets.get("package_spec"),
+                "package_validation":
+                    assets.get("package_validation"),
                 "connector": {"status": "unavailable",
                               "code": "connector_unavailable"},
                 "next_step_fr": "Rien n'a été publié : téléverser "
@@ -6236,6 +6824,65 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
                 "warnings": window_warnings + result.warnings,
                 "unverified": result.unverified}
             kind = "audio_ducking"
+        elif short == "audio_dialogue_restore_create" and \
+                params.get("separation_task",
+                           "restore_dialogue") != \
+                "restore_dialogue":
+            # Wave6 AUDIO-SEP 532-536/653 : séparation DSP locale
+            # réelle (audiosep_wave6), stems WAV publiés un par
+            # un dans exports/, mesures centre/reconstruction.
+            from yourcut.mcp.audiosep_wave6 import (
+                SeparationError, separate)
+            work = Path(tempfile.mkdtemp(
+                dir=jobs_root, prefix="audiosep-"))
+            try:
+                stem_files, measurements = separate(
+                    assets["source"][2],
+                    params["separation_task"], work,
+                    strength=params.get(
+                        "separation_strength", 1.5))
+            except SeparationError as exc:
+                raise CanonicalToolError(
+                    exc.code, exc.message_fr) from None
+            artifacts = []
+            stem_entries = []
+            for stem_name, stem_path, stats in stem_files:
+                artifact = _publish_artifact(
+                    bundle, short, params, stem_path,
+                    f"audio_stem_{stem_name}", "wav",
+                    {**measurements, "stem": stem_name,
+                     **stats})
+                artifacts.append(artifact)
+                stem_entries.append(
+                    {"name": stem_name,
+                     "artifact_id": artifact["artifact_id"],
+                     "sha256": artifact["sha256"],
+                     "timeline_asset_id": None, **stats})
+            # Optionnel (défaut non) : stems aussi enregistrés
+            # comme assets audio du projet, utilisables sur la
+            # timeline ; aucun clip posé automatiquement.
+            register = bool(params.get(
+                "register_stems_as_timeline_assets"))
+            timeline_asset_ids = []
+            revision = params["expected_revision"]
+            if register:
+                ids, revision = _register_stem_timeline_assets(
+                    bundle, params, stem_files, artifacts)
+                for entry in stem_entries:
+                    entry["timeline_asset_id"] = ids[entry["name"]]
+                timeline_asset_ids = [ids[e["name"]]
+                                      for e in stem_entries]
+            measurements = {
+                **measurements, "stems": stem_entries,
+                "registered_as_timeline_assets": register,
+                "timeline_asset_ids": timeline_asset_ids,
+                "attached_to_timeline": False}
+            return {"project_id": project_id,
+                    "artifact": artifacts[0],
+                    "artifacts": artifacts,
+                    "measurements": measurements,
+                    "revision": revision,
+                    "params": params}
         elif short == "audio_dialogue_restore_create":
             from yourcut.engines.ffmpeg.dialogue import (
                 DialogueJob, DialogueParams, DialogueRestorer)
@@ -7069,7 +7716,8 @@ def _slug_tag(value: str) -> str:
     return re.sub(r"[^A-Za-z0-9]", "", ascii_only)
 
 
-_PLATFORM_TITLE_MAX = {"youtube": 100, "tiktok": 2200,
+_PLATFORM_TITLE_MAX = {"youtube": 100,
+                       "youtube_shorts": 100, "tiktok": 2200,
                        "instagram": 2200, "instagram_reels": 2200,
                        "x": 280, "facebook": 255,
                        "facebook_reels": 255, "linkedin": 200,
@@ -7981,6 +8629,7 @@ class CanonicalTools:
                             "prepared_at", "artifact_id",
                             "source_artifact_id", "package_sha256",
                             "published", "delivery",
+                            "package_validation",
                             "url", "remote_id", "error"):
                     if payload.get(key) is not None:
                         # 917 (wave3-lot11) : erreur assainie dès
@@ -8076,12 +8725,25 @@ class CanonicalTools:
                         card = lot11.preview_card(entry)
                     view_payload = {"preview": card}
                 elif args["view"] == "calendar":
-                    view_payload = {"calendar":
-                                    lot11.calendar_view(
-                                        publications)}
+                    from yourcut.mcp.publish_wave6 import \
+                        calendar_weeks
+                    _cal = lot11.calendar_view(publications)
+                    _cal.update(calendar_weeks(publications))
+                    view_payload = {"calendar": _cal}
                 elif args["view"] == "queue":
                     view_payload = {"queue": lot11.queue_view(
                         publications, args.get("at"))}
+                    if args.get("simulate_instants"):
+                        from yourcut.mcp.publish_wave6 import \
+                            Wave6Error, queue_simulation
+                        try:
+                            view_payload["queue_simulation"] = \
+                                queue_simulation(
+                                    publications,
+                                    args["simulate_instants"])
+                        except Wave6Error as exc:
+                            raise _invalid(
+                                str(exc)) from None
                 elif args["view"] == "errors":
                     view_payload = {"errors_view":
                                     lot11.errors_view(
@@ -8095,6 +8757,19 @@ class CanonicalTools:
                         records, args.get("plan_hash"),
                         args.get("attempt", 1),
                         args.get("max_attempts", 3))}
+                    if args.get("simulate_from"):
+                        from yourcut.mcp.publish_wave6 import \
+                            Wave6Error, retry_simulation
+                        try:
+                            view_payload["retry_simulation"] = \
+                                retry_simulation(
+                                    records,
+                                    args.get("plan_hash"),
+                                    args.get("max_attempts", 3),
+                                    args["simulate_from"])
+                        except Wave6Error as exc:
+                            raise _invalid(
+                                str(exc)) from None
             except lot11.Lot11Error as exc:
                 raise _invalid(str(exc)) from None
         return {"project_id": args["project_id"],

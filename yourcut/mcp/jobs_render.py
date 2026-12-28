@@ -188,7 +188,11 @@ _PRESET_ALIASES = {
 RENDER_PRESET_IDS = (
     "yourcut-youtube-1080p", "yourcut-youtube-4k",
     "yourcut-youtube-8k", "yourcut-shorts",
-    "yourcut-tiktok", "yourcut-reels", "yourcut-master-prores",
+    "yourcut-tiktok", "yourcut-reels",
+    # Wave6 publication : presets plateforme dédiés rendables.
+    "yourcut-instagram", "yourcut-facebook",
+    "yourcut-facebook-reels", "yourcut-x", "yourcut-linkedin",
+    "yourcut-master-prores",
     "yourcut-apercu-rapide", *_PRESET_ALIASES,
 )
 # Presets utilisateur (preset_create, store local de la racine) :
